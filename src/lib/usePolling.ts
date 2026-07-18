@@ -12,7 +12,13 @@ export function usePolling(
   enabled = true,
 ): void {
   const callbackRef = useRef(callback);
-  callbackRef.current = callback;
+
+  // Assigned from an effect, not during render — a ref written during render
+  // is not safe under concurrent rendering. Declared before the polling effect
+  // so it is always current by the time the interval reads it.
+  useEffect(() => {
+    callbackRef.current = callback;
+  });
 
   useEffect(() => {
     if (!enabled) return;

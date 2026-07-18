@@ -7,12 +7,37 @@ import { RequireAuth } from '@/auth/RequireAuth';
 import { AppShell } from '@/components/layout/AppShell';
 import { Spinner } from '@/components/Spinner';
 import { LoginPage } from '@/features/auth/LoginPage';
+import { LandingPage } from '@/features/landing/LandingPage';
+import { HomePage } from '@/features/home/HomePage';
 import { Placeholder } from '@/app/Placeholder';
 
 // Statically false in production, so Rollup drops the gallery chunk entirely.
 const Gallery = import.meta.env.DEV
   ? lazy(() => import('@/dev/Gallery').then((m) => ({ default: m.Gallery })))
   : null;
+
+// Route-level splitting: the landing page and login are what an anonymous
+// visitor loads, so nothing behind the auth wall belongs in the entry chunk.
+const CalendarPage = lazy(() =>
+  import('@/features/calendar/CalendarPage').then((m) => ({
+    default: m.CalendarPage,
+  })),
+);
+const ServicesPage = lazy(() =>
+  import('@/features/services/ServicesPage').then((m) => ({
+    default: m.ServicesPage,
+  })),
+);
+const SchedulePage = lazy(() =>
+  import('@/features/schedule/SchedulePage').then((m) => ({
+    default: m.SchedulePage,
+  })),
+);
+const OnboardingPage = lazy(() =>
+  import('@/features/onboarding/OnboardingPage').then((m) => ({
+    default: m.OnboardingPage,
+  })),
+);
 
 function RouteFallback() {
   return (
@@ -37,19 +62,32 @@ function shell(Page: ComponentType) {
   };
 }
 
-/** Placeholders for phases not yet built. Each names its roadmap phase so an
- *  unfinished screen is self-documenting rather than mysteriously blank. */
-const Home = shell(() => <Placeholder title="خانه" phase="فاز ۴" />);
-const Calendar = shell(() => <Placeholder title="تقویم" phase="فاز ۴" />);
+const Home = shell(HomePage);
+const Calendar = shell(CalendarPage);
+const Services = shell(ServicesPage);
+const Schedule = shell(SchedulePage);
+const Onboarding = shell(OnboardingPage);
+
+// Phases not yet built. Each names its roadmap phase so an unfinished screen
+// is self-documenting rather than mysteriously blank.
 const Bookings = shell(() => <Placeholder title="نوبت‌ها" phase="فاز ۵" />);
 const Clients = shell(() => <Placeholder title="مشتری‌ها" phase="فاز ۸" />);
-const Services = shell(() => <Placeholder title="خدمات" phase="فاز ۶" />);
-const Schedule = shell(() => <Placeholder title="ساعات کاری" phase="فاز ۶" />);
 const Stats = shell(() => <Placeholder title="آمار" phase="فاز ۷" />);
 const Earnings = shell(() => <Placeholder title="درآمد" phase="فاز ۹" />);
 const Profile = shell(() => <Placeholder title="پروفایل" phase="فاز ۱۰" />);
 const Settings = shell(() => <Placeholder title="تنظیمات" phase="فاز ۱۰" />);
-const Onboarding = shell(() => <Placeholder title="راه‌اندازی" phase="فاز ۳" />);
+
+/**
+ * `/` serves the marketing page to a stranger and the dashboard to a signed-in
+ * provider, so there is one canonical URL for the product rather than a
+ * `/dashboard` split that anyone would have to remember.
+ */
+function RootRoute() {
+  const { status } = useSession();
+  if (status === 'restoring') return <RouteFallback />;
+  if (status === 'anonymous') return <LandingPage />;
+  return <Home />;
+}
 
 /** Sends an already-signed-in provider away from /login. */
 function LoginRoute() {
@@ -62,10 +100,10 @@ function LoginRoute() {
 function Routes() {
   return (
     <Switch>
+      <Route path="/" component={RootRoute} />
       <Route path="/login" component={LoginRoute} />
       {Gallery && <Route path="/dev/gallery" component={Gallery} />}
 
-      <Route path="/" component={Home} />
       <Route path="/onboarding" component={Onboarding} />
       <Route path="/calendar" component={Calendar} />
       <Route path="/bookings" component={Bookings} />

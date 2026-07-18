@@ -368,6 +368,12 @@ already closed. The dashboard ships without them.
 ```
 providers.vaghty.com
 │
+├── /                         LANDING when anonymous · HOME when signed in
+│     One canonical URL for the product rather than a /dashboard split.
+│     Marketing surface: hero, problem, 3-step how, features, pricing, FAQ.
+│     Leads with the no-show wedge per docs/final-product-en.md §2 — the
+│     calendar is table stakes and is never the headline.
+│
 ├── /login                    OTP, role=provider
 ├── /onboarding               first-run wizard (gated on profileComplete=false)
 │     ├─ 1 identity           display name + category
@@ -690,8 +696,23 @@ Carried from `clients/docs/roadmap.md` Appendix D, plus two additions.
 |---|---|---|
 | 0 — Scaffold + tokens | ✅ | 62.5 KB gz JS, both themes, `/dev/gallery` live |
 | 1 — Primitives | ✅ | 64.2 KB gz, 69 tests |
-| 2 — API / session / shell | ✅ | 71.7 KB gz (budget 110), 93 tests, OTP login working |
-| 3–11 | ⬜ | pending |
+| 2 — API / session / shell | ✅ | 71.7 KB gz, 93 tests, OTP login working |
+| L — Landing page | ✅ | added to §5; not in the original plan |
+| 3 — Onboarding | ✅ | 5 steps; set-once username warning; category templates |
+| 4 — Calendar | ✅ | day + week, overlap layout, now-line, hatched non-working |
+| 6 — Services + Schedule | ✅ | full CRUD, weekly editor, exceptions, warnings surfaced |
+| H — Home | ✅ | KPI row, next appointment, today's agenda |
+| 5, 7, 8, 9, 10, 11 | ⬜ | pending |
+
+Entry 70.4 KB gz (budget 110), CSS 7.9 KB gz (budget 22), largest route chunk
+3.4 KB gz (budget 45). 141 tests.
+
+**Deviation to note:** Phase 4 shipped **day and week only — no month view**, and
+`useAgenda` composes the agenda from three existing endpoints
+(`/providers/me/reservations` + working-hours + exceptions) instead of B6. That
+works today and keeps the swap to B6 confined to one hook, but it inherits the
+100-row page cap, which is why the month view was not attempted on top of it.
+Month view is blocked on B6, not deferred by preference.
 
 **Bugs the phase gates caught, recorded so they are not reintroduced:**
 

@@ -50,10 +50,15 @@ share `localhost` and would otherwise overwrite each other's session.
 
 ## Status
 
-Phases 0–2 complete (scaffold + tokens, primitives, API/session/shell + OTP login).
-Phases 3–11 pending — see `docs/roadmap.md` §6. Routes for unbuilt phases render a
-`Placeholder` naming their phase.
+Built: scaffold + tokens, primitives, API/session/shell, OTP login, landing page,
+onboarding, home, calendar (day + week), services, schedule.
+
+Pending: bookings detail (5), stats (7), clients CRM (8), earnings (9),
+profile/settings (10), polish (11), and the calendar month view. Routes for unbuilt
+phases render a `Placeholder` naming their phase. See `docs/roadmap.md` §8b.
 
 Backend extensions B1–B11 (`docs/roadmap.md` §4) are specified but **not yet
 implemented**; the API modules that call them are written and typed but will 404
-until the backend work lands.
+until the backend work lands. Two places already degrade gracefully rather than
+break: `useAgenda` composes B6 from three real endpoints, and the onboarding
+username step falls back to format-only validation when B10 (`checkUsername`) 404s.

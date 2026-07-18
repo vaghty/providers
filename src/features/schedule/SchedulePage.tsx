@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/Button';
 import { Card, CardTitle } from '@/components/Card';
 import { Input, Select } from '@/components/Field';
@@ -9,7 +9,6 @@ import { useToast } from '@/components/Toast';
 import { AlertIcon, PlusIcon, TrashIcon } from '@/components/icons';
 import { WeeklyHoursEditor } from '@/features/schedule/WeeklyHoursEditor';
 import {
-  emptyWeek,
   fromApi,
   toPayload,
   weekHasErrors,
@@ -26,7 +25,12 @@ import { useFetch } from '@/lib/useFetch';
 import { describeError } from '@/lib/strings';
 import { jalaliFullDate, tehranTimeLabel, todayInTehran } from '@/lib/time';
 import { useSession } from '@/auth/session';
-import type { ScheduleException, ScheduleWarning } from '@/api/types';
+import type {
+  PutWorkingHoursResponse,
+  ScheduleException,
+  ScheduleWarning,
+  WorkingHoursDay,
+} from '@/api/types';
 
 export function SchedulePage() {
   const toast = useToast();
@@ -34,40 +38,8 @@ export function SchedulePage() {
   const hours = useFetch((signal) => getWorkingHours(signal));
   const exceptions = useFetch((signal) => listExceptions(signal));
 
-  const [draft, setDraft] = useState<WeekDraft>(emptyWeek());
-  const [dirty, setDirty] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [warnings, setWarnings] = useState<ScheduleWarning[]>([]);
   const [addingException, setAddingException] = useState(false);
-
-  useEffect(() => {
-    if (hours.data) setDraft(fromApi(hours.data));
-  }, [hours.data]);
-
-  const hasErrors = weekHasErrors(draft);
-
-  async function save() {
-    setSaving(true);
-    try {
-      const result = await putWorkingHours(toPayload(draft));
-      setDraft(fromApi(result.workingHours));
-      // The save always succeeds; orphaned bookings come back as advisory
-      // warnings and must be surfaced, not swallowed.
-      setWarnings(result.warnings);
-      setDirty(false);
-      toast.show(
-        result.warnings.length > 0
-          ? 'ساعات کاری ذخیره شد — چند نوبت نیاز به بررسی دارد.'
-          : 'ساعات کاری ذخیره شد.',
-        result.warnings.length > 0 ? 'info' : 'success',
-      );
-      await reloadProvider();
-    } catch (cause) {
-      toast.show(describeError(cause), 'error');
-    } finally {
-      setSaving(false);
-    }
-  }
 
   return (
     <div className="flex flex-col gap-5">
@@ -124,34 +96,24 @@ export function SchedulePage() {
       )}
 
       {hours.data && (
-        <>
-          <WeeklyHoursEditor
-            draft={draft}
-            onChange={(next) => {
-              setDraft(next);
-              setDirty(true);
-            }}
-          />
-
-          {/* Sticky so the save button is never scrolled out of reach on a
-              seven-day editor. */}
-          <div className="vg-glass sticky bottom-20 z-10 flex items-center justify-between gap-3 rounded-(--radius-lg) px-4 py-3 lg:bottom-4">
-            <span className="text-xs text-(--color-text-soft)">
-              {hasErrors
-                ? 'ابتدا تداخل بازه‌ها را برطرف کنید.'
-                : dirty
-                  ? 'تغییرات ذخیره نشده است.'
-                  : 'همه تغییرات ذخیره شده است.'}
-            </span>
-            <Button
-              loading={saving}
-              disabled={hasErrors || !dirty}
-              onClick={() => void save()}
-            >
-              ذخیره
-            </Button>
-          </div>
-        </>
+        <WeeklyHoursForm
+          // Remounting on new server data resets the draft — the idiomatic
+          // React reset, and cheaper than syncing props into state with an
+          // effect that fights the user's in-progress edits.
+          key={JSON.stringify(hours.data)}
+          initial={hours.data}
+          onSaved={(result) => {
+            setWarnings(result.warnings);
+            toast.show(
+              result.warnings.length > 0
+                ? 'ساعات کاری ذخیره شد — چند نوبت نیاز به بررسی دارد.'
+                : 'ساعات کاری ذخیره شد.',
+              result.warnings.length > 0 ? 'info' : 'success',
+            );
+            void reloadProvider();
+          }}
+          onError={(message) => toast.show(message, 'error')}
+        />
       )}
 
       <Card>
@@ -360,5 +322,68 @@ function ExceptionForm({
         />
       </div>
     </Sheet>
+  );
+}
+
+function WeeklyHoursForm({
+  initial,
+  onSaved,
+  onError,
+}: {
+  initial: WorkingHoursDay[];
+  onSaved: (result: PutWorkingHoursResponse) => void;
+  onError: (message: string) => void;
+}) {
+  const [draft, setDraft] = useState<WeekDraft>(() => fromApi(initial));
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const hasErrors = weekHasErrors(draft);
+
+  async function save() {
+    setSaving(true);
+    try {
+      const result = await putWorkingHours(toPayload(draft));
+      setDraft(fromApi(result.workingHours));
+      setDirty(false);
+      // The save always succeeds; bookings orphaned by the new schedule come
+      // back as advisory warnings and must be surfaced, not swallowed.
+      onSaved(result);
+    } catch (cause) {
+      onError(describeError(cause));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <>
+      <WeeklyHoursEditor
+        draft={draft}
+        onChange={(next) => {
+          setDraft(next);
+          setDirty(true);
+        }}
+      />
+
+      {/* Sticky so the save button is never scrolled out of reach on a
+          seven-day editor. */}
+      <div className="vg-glass sticky bottom-20 z-10 flex items-center justify-between gap-3 rounded-(--radius-lg) px-4 py-3 lg:bottom-4">
+        <span className="text-xs text-(--color-text-soft)">
+          {hasErrors
+            ? 'ابتدا تداخل بازه‌ها را برطرف کنید.'
+            : dirty
+              ? 'تغییرات ذخیره نشده است.'
+              : 'همه تغییرات ذخیره شده است.'}
+        </span>
+        <Button
+          loading={saving}
+          disabled={hasErrors || !dirty}
+          onClick={() => void save()}
+        >
+          ذخیره
+        </Button>
+      </div>
+    </>
   );
 }

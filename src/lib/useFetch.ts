@@ -16,7 +16,8 @@ export interface FetchState<T> {
  * `{ data, error, loading, refetch }` covers every screen here, and the
  * dependency policy in docs/roadmap.md §2 rules out the alternative.
  *
- * `deps` is the cache key — change it and the request re-fires.
+ * `deps` is the cache key — change it and the request re-fires. Deps must be
+ * primitives; they are joined into a request key.
  */
 export function useFetch<T>(
   fetcher: (signal: AbortSignal) => Promise<T>,
@@ -26,22 +27,28 @@ export function useFetch<T>(
   const enabled = options.enabled ?? true;
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(enabled);
   const [nonce, setNonce] = useState(0);
 
+  // Identifies the request the current render wants. Comparing it against the
+  // last settled key derives `loading` without ever setting state from the
+  // effect body — and flips to loading on the same render the deps change,
+  // rather than one render later.
+  const key = `${nonce}|${deps.map((dep) => String(dep)).join('|')}`;
+  const [settledKey, setSettledKey] = useState<string | null>(null);
+
   // Held in a ref so a caller passing an inline arrow does not retrigger the
-  // effect on every render.
+  // request every render. Assigned from an effect declared *before* the
+  // fetching effect — effects run in declaration order, so the ref is current
+  // by the time the fetch reads it.
   const fetcherRef = useRef(fetcher);
-  fetcherRef.current = fetcher;
+  useEffect(() => {
+    fetcherRef.current = fetcher;
+  });
 
   useEffect(() => {
-    if (!enabled) {
-      setLoading(false);
-      return;
-    }
+    if (!enabled) return;
 
     const controller = new AbortController();
-    setLoading(true);
 
     fetcherRef
       .current(controller.signal)
@@ -58,14 +65,19 @@ export function useFetch<T>(
       })
       .finally(() => {
         if (controller.signal.aborted) return;
-        setLoading(false);
+        setSettledKey(key);
       });
 
     return () => controller.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, nonce, ...deps]);
+  }, [enabled, key]);
 
   const refetch = useCallback(() => setNonce((n) => n + 1), []);
 
-  return { data, error, loading, refetch, setData };
+  return {
+    data,
+    error,
+    loading: enabled && settledKey !== key,
+    refetch,
+    setData,
+  };
 }
