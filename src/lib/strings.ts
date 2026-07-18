@@ -1,0 +1,256 @@
+import { ApiError } from '@/api/errors';
+
+/**
+ * Every Persian string in the app lives here. One module means one place to
+ * proofread, one place to audit tone, and — if English is ever added — one
+ * place to translate.
+ */
+export const strings = {
+  brand: {
+    name: 'وقتی',
+    panel: 'پنل وقتی',
+  },
+
+  nav: {
+    home: 'خانه',
+    calendar: 'تقویم',
+    bookings: 'نوبت‌ها',
+    clients: 'مشتری‌ها',
+    services: 'خدمات',
+    schedule: 'ساعات کاری',
+    stats: 'آمار',
+    earnings: 'درآمد',
+    profile: 'پروفایل',
+    settings: 'تنظیمات',
+    more: 'بیشتر',
+  },
+
+  common: {
+    save: 'ذخیره',
+    saving: 'در حال ذخیره…',
+    saved: 'ذخیره شد.',
+    cancel: 'انصراف',
+    confirm: 'تأیید',
+    delete: 'حذف',
+    edit: 'ویرایش',
+    add: 'افزودن',
+    close: 'بستن',
+    back: 'بازگشت',
+    next: 'بعدی',
+    previous: 'قبلی',
+    retry: 'تلاش دوباره',
+    loading: 'در حال بارگذاری…',
+    search: 'جستجو',
+    today: 'امروز',
+    copy: 'کپی',
+    copied: 'کپی شد.',
+    optional: 'اختیاری',
+    toman: 'تومان',
+    minutes: 'دقیقه',
+  },
+
+  auth: {
+    title: 'ورود به پنل',
+    subtitle: 'شماره موبایلی که با آن ثبت‌نام کرده‌اید را وارد کنید.',
+    phoneLabel: 'شماره موبایل',
+    phonePlaceholder: '۰۹۱۲۳۴۵۶۷۸۹',
+    phoneInvalid: 'شماره موبایل معتبر نیست.',
+    sendCode: 'ارسال کد',
+    codeLabel: 'کد تأیید',
+    codeHint: (phone: string) => `کد پیامک‌شده به ${phone} را وارد کنید.`,
+    codeInvalid: 'کد باید ۵ رقم باشد.',
+    verify: 'ورود',
+    editPhone: 'تغییر شماره',
+    resend: 'ارسال دوباره کد',
+    resendIn: (seconds: string) => `ارسال دوباره تا ${seconds}`,
+    logout: 'خروج از حساب',
+    logoutConfirm: 'از حساب خود خارج می‌شوید؟',
+  },
+
+  // Copy follows the positioning in docs/final-product-en.md §2: lead with the
+  // no-show wedge, not with "we have a calendar" — every competitor has a
+  // calendar. The differentiator is enforceable no-show economics.
+  landing: {
+    navLogin: 'ورود به پنل',
+    navStart: 'شروع کنید',
+
+    heroEyebrow: 'مخصوص آرایشگرها و متخصص‌های مستقل',
+    heroTitle: 'حتی وقتی نمیان، پولت رو می‌گیری.',
+    heroBody:
+      'وقتی، جای دفتر و دایرکت را می‌گیرد: مشتری از لینک شما نوبت می‌گیرد، همان لحظه آنلاین پرداخت می‌کند و جای او قفل می‌شود. اگر نیامد یا دیر لغو کرد، پول شما محفوظ است.',
+    heroCta: 'رایگان شروع کنید',
+    heroSecondary: 'قبلاً ثبت‌نام کرده‌اید؟ ورود',
+    heroNote: 'بدون اشتراک ماهانه — بدون هزینه راه‌اندازی.',
+
+    problemTitle: 'یک نوبت خالی، یک ساعت از دست‌رفته است',
+    problemBody:
+      'وقتی مشتری نمی‌آید، آن ساعت دیگر برنمی‌گردد. نه می‌توانید آن را بفروشید، نه جبرانش کنید. تنها راه واقعی، پرداخت پیش از نوبت است.',
+    problemStats: [
+      { value: '۰', label: 'اشتراک ماهانه' },
+      { value: '۱۰۰٪', label: 'قیمت خدمت برای شما' },
+      { value: '۲۴/۷', label: 'نوبت‌گیری بدون تماس' },
+    ],
+
+    howTitle: 'در سه قدم راه می‌افتید',
+    howSteps: [
+      {
+        title: 'خدمات و ساعات کاری‌تان را وارد کنید',
+        body: 'نام خدمت، مدت زمان و قیمت. ساعات کاری هفته را یک بار تنظیم می‌کنید.',
+      },
+      {
+        title: 'لینک اختصاصی‌تان را بگیرید',
+        body: 'یک نشانی کوتاه مثل vaghty.com/reza که در بیوی اینستاگرام یا واتساپ می‌گذارید.',
+      },
+      {
+        title: 'مشتری نوبت می‌گیرد و پرداخت می‌کند',
+        body: 'تقویم شما زنده به‌روز می‌شود. دو نفر هرگز یک ساعت را نمی‌گیرند.',
+      },
+    ],
+
+    featuresTitle: 'همه چیزی که برای اداره روزتان لازم دارید',
+    features: [
+      {
+        title: 'تقویم زنده',
+        body: 'نمای روز، هفته و ماه. هر نوبت با مدت واقعی‌اش روی تقویم نشسته است.',
+      },
+      {
+        title: 'محافظت از عدم حضور',
+        body: 'مشتری پیش از نوبت پرداخت می‌کند. اگر نیامد، سهم شما پرداخت می‌شود.',
+      },
+      {
+        title: 'مدیریت خدمات و قیمت',
+        body: 'قیمت، مدت و پیش‌پرداخت هر خدمت را خودتان تعیین می‌کنید.',
+      },
+      {
+        title: 'ساعات کاری و مرخصی',
+        body: 'ساعات هفتگی، تعطیلی یک‌روزه و بستن بازه‌های خاص.',
+      },
+      {
+        title: 'پرونده مشتری‌ها',
+        body: 'ببینید چه کسی مشتری همیشگی است و چه کسی مدتی است نیامده.',
+      },
+      {
+        title: 'گزارش درآمد',
+        body: 'درآمد هر هفته، سهم شما و زمان تسویه — همه در یک صفحه.',
+      },
+    ],
+
+    pricingTitle: 'هزینه‌اش چقدر است؟',
+    pricingBody:
+      'وقتی اشتراک ماهانه ندارد. به ازای هر نوبتی که واقعاً رزرو و پرداخت شود، ۵۰٬۰۰۰ تومان کارمزد ثابت دریافت می‌شود — و این مبلغ را مشتری پرداخت می‌کند، نه شما.',
+    pricingPoints: [
+      'قیمت خدمت شما دست‌نخورده به شما می‌رسد.',
+      'کارمزد به صورت یک ردیف جداگانه به مشتری نمایش داده می‌شود.',
+      'نوبت خالی یا لغوشده، کارمزدی ندارد.',
+    ],
+    pricingFeeLabel: 'کارمزد هر نوبت',
+    pricingFeeValue: '۵۰٬۰۰۰ تومان',
+    pricingFeeNote: 'پرداخت توسط مشتری',
+
+    faqTitle: 'سؤال‌های پرتکرار',
+    faq: [
+      {
+        q: 'اگر مشتری نیاید، تکلیف پول چه می‌شود؟',
+        a: 'مبلغ خدمت به شما پرداخت می‌شود. پرداخت پیش از نوبت انجام شده و عدم حضور مشتری از سهم شما کم نمی‌کند.',
+      },
+      {
+        q: 'اگر مشتری زودتر لغو کند چه؟',
+        a: 'اگر بیش از چهار ساعت مانده به نوبت لغو کند، کل مبلغ به او بازگردانده می‌شود. اگر دیرتر لغو کند، بخش عمده مبلغ برای شما می‌ماند.',
+      },
+      {
+        q: 'اگر خودم مجبور شوم نوبتی را لغو کنم؟',
+        a: 'کل مبلغ به مشتری بازمی‌گردد و کارمزدی هم دریافت نمی‌شود.',
+      },
+      {
+        q: 'پول کی به دستم می‌رسد؟',
+        a: 'پس از مشخص‌شدن نتیجه هر نوبت، سهم شما آزاد و تسویه می‌شود. وضعیت هر پرداخت را در صفحه درآمد می‌بینید.',
+      },
+      {
+        q: 'برای شروع به چه چیزی نیاز دارم؟',
+        a: 'فقط یک شماره موبایل. با کد پیامکی وارد می‌شوید و در چند دقیقه پروفایل‌تان آماده است.',
+      },
+    ],
+
+    finalTitle: 'همین امروز لینک نوبت‌دهی‌تان را بسازید',
+    finalBody: 'ثبت‌نام رایگان است و کمتر از سه دقیقه طول می‌کشد.',
+    footerNote: 'وقتی — رزرو آنلاین نوبت برای متخصص‌های مستقل',
+  },
+
+  errors: {
+    NETWORK_ERROR: 'ارتباط با سرور برقرار نشد. اتصال اینترنت را بررسی کنید.',
+    UNKNOWN: 'خطای غیرمنتظره‌ای رخ داد.',
+    VALIDATION_ERROR: 'اطلاعات واردشده معتبر نیست.',
+    UNAUTHORIZED: 'برای ادامه دوباره وارد شوید.',
+    FORBIDDEN: 'به این بخش دسترسی ندارید.',
+    FORBIDDEN_NOT_OWNER: 'این مورد متعلق به شما نیست.',
+    NOT_FOUND: 'موردی پیدا نشد.',
+    PROVIDER_NOT_FOUND: 'حساب شما پیدا نشد.',
+    USERNAME_TAKEN: 'این نام کاربری قبلاً گرفته شده است.',
+    USERNAME_ALREADY_SET: 'نام کاربری قبلاً تعیین شده و قابل تغییر نیست.',
+    USERNAME_RESERVED: 'این نام کاربری رزرو شده است.',
+    SLOT_UNAVAILABLE: 'این زمان دیگر خالی نیست.',
+    HOLD_EXPIRED: 'مهلت این رزرو تمام شده است.',
+    INVALID_STATE_TRANSITION: 'این عملیات در وضعیت فعلی نوبت ممکن نیست.',
+    CANCEL_WINDOW_CLOSED: 'مهلت لغو این نوبت گذشته است.',
+    OUTCOME_TOO_EARLY: 'هنوز زمان ثبت نتیجه این نوبت نرسیده است.',
+    OUTCOME_WINDOW_CLOSED: 'مهلت ثبت نتیجه این نوبت گذشته است.',
+    PHOTO_LIMIT_REACHED: 'به سقف تعداد عکس‌ها رسیده‌اید.',
+    INVALID_FILE_TYPE: 'فقط تصویر JPG، PNG یا WEBP قابل بارگذاری است.',
+    FILE_TOO_LARGE: 'حجم فایل بیش از حد مجاز است.',
+    EXCEPTION_IN_PAST: 'نمی‌توانید برای گذشته مرخصی ثبت کنید.',
+    WORKING_HOURS_OVERLAP: 'بازه‌های ساعت کاری با هم تداخل دارند.',
+    DATE_OUT_OF_RANGE: 'این تاریخ خارج از بازه مجاز است.',
+    OTP_INVALID: 'کد واردشده درست نیست.',
+    OTP_EXPIRED: 'مهلت کد تمام شده است. دوباره درخواست دهید.',
+    TOO_MANY_REQUESTS: 'درخواست‌های شما زیاد بود. کمی بعد دوباره تلاش کنید.',
+    INTERNAL_SERVER_ERROR: 'خطایی در سرور رخ داد. کمی بعد دوباره تلاش کنید.',
+  } as Record<string, string>,
+
+  status: {
+    held: 'در انتظار پرداخت',
+    confirmed: 'تأییدشده',
+    completed: 'انجام‌شده',
+    no_show_client: 'عدم حضور مشتری',
+    no_show_provider: 'عدم حضور شما',
+    cancelled_client: 'لغو توسط مشتری',
+    cancelled_provider: 'لغو توسط شما',
+  },
+
+  category: {
+    barber: 'آرایشگر',
+    tattoo_artist: 'تتوکار',
+    makeup_artist: 'آرایشگر عروس',
+    other: 'سایر',
+  },
+
+  weekday: {
+    // Indexed 0 = Sunday … 6 = Saturday, matching the backend's dayOfWeek and
+    // lib/time.ts `tehranWeekday`.
+    long: [
+      'یکشنبه',
+      'دوشنبه',
+      'سه‌شنبه',
+      'چهارشنبه',
+      'پنجشنبه',
+      'جمعه',
+      'شنبه',
+    ],
+    short: ['ی', 'د', 'س', 'چ', 'پ', 'ج', 'ش'],
+  },
+} as const;
+
+export function errorMessage(code: string, fallback?: string): string {
+  return strings.errors[code] ?? fallback ?? 'خطای غیرمنتظره‌ای رخ داد.';
+}
+
+/**
+ * Turns anything thrown by the api layer into copy safe to show a provider.
+ * Backend messages are already Persian (the client sends `x-lang: fa`), so an
+ * unmapped code still renders something meaningful rather than a generic wall.
+ */
+export function describeError(cause: unknown): string {
+  if (cause instanceof ApiError) {
+    return errorMessage(String(cause.code), cause.message);
+  }
+  return errorMessage('UNKNOWN');
+}

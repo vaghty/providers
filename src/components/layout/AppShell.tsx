@@ -1,0 +1,163 @@
+import type { ReactNode } from 'react';
+import { Link, useLocation } from 'wouter';
+import {
+  ACCOUNT_NAV,
+  PRIMARY_NAV,
+  SECONDARY_NAV,
+  isActivePath,
+  titleForPath,
+  type NavItem,
+} from '@/components/layout/nav';
+import { useSession } from '@/auth/session';
+import { toggleTheme, useTheme } from '@/lib/theme';
+import { strings } from '@/lib/strings';
+import { MenuIcon, MoonIcon, SunIcon } from '@/components/icons';
+
+function NavLink({ item, current }: { item: NavItem; current: string }) {
+  const active = isActivePath(item.href, current);
+  const { Icon } = item;
+  return (
+    <Link
+      href={item.href}
+      aria-current={active ? 'page' : undefined}
+      className={[
+        'flex items-center gap-3 rounded-(--radius-md) px-3 py-2 text-sm font-bold',
+        'transition-colors duration-(--duration-fast) ease-(--ease)',
+        active
+          ? 'bg-(--color-accent-wash) text-(--color-accent)'
+          : 'text-(--color-text-soft) hover:bg-(--color-surface-hover) hover:text-(--color-text)',
+      ].join(' ')}
+    >
+      <Icon />
+      {item.label}
+    </Link>
+  );
+}
+
+function NavGroup({
+  items,
+  current,
+  label,
+}: {
+  items: NavItem[];
+  current: string;
+  label?: string;
+}) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      {label && <p className="vg-card-title mt-3 mb-1 px-3">{label}</p>}
+      {items.map((item) => (
+        <NavLink key={item.href} item={item} current={current} />
+      ))}
+    </div>
+  );
+}
+
+function ThemeToggle() {
+  const { theme } = useTheme();
+  return (
+    <button
+      type="button"
+      onClick={toggleTheme}
+      aria-label={theme === 'dark' ? 'پوسته روشن' : 'پوسته تیره'}
+      className="grid size-9 place-items-center rounded-(--radius-md) text-(--color-text-soft) transition-colors duration-(--duration-fast) hover:bg-(--color-surface-hover) hover:text-(--color-text)"
+    >
+      {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+    </button>
+  );
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const [location] = useLocation();
+  const { provider } = useSession();
+
+  return (
+    <div className="min-h-dvh bg-(--color-bg)">
+      {/* Sidebar — glass, because it is chrome and there is exactly one of it. */}
+      <aside className="vg-glass fixed inset-y-0 end-0 z-30 hidden w-64 flex-col overflow-y-auto rounded-none border-y-0 border-e-0 p-3 lg:flex">
+        <div className="flex items-center gap-2 px-3 py-3">
+          <span className="text-lg font-bold text-(--color-accent)">
+            {strings.brand.name}
+          </span>
+          <span className="text-xs text-(--color-text-faint)">پنل</span>
+        </div>
+
+        <nav className="flex flex-1 flex-col gap-1">
+          <NavGroup items={PRIMARY_NAV} current={location} />
+          <NavGroup items={SECONDARY_NAV} current={location} label="مدیریت" />
+          <NavGroup items={ACCOUNT_NAV} current={location} label="حساب" />
+        </nav>
+
+        {provider && (
+          <div className="mt-3 flex items-center gap-2 border-t border-(--color-hair) px-3 pt-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-(--color-accent-wash) text-sm font-bold text-(--color-accent)">
+              {(provider.displayName ?? '؟').slice(0, 1)}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-bold">
+                {provider.displayName ?? 'بدون نام'}
+              </span>
+              <span className="block truncate text-xs text-(--color-text-soft)">
+                @{provider.username}
+              </span>
+            </span>
+            <ThemeToggle />
+          </div>
+        )}
+      </aside>
+
+      {/* Top bar — mobile and tablet only; the sidebar carries identity on desktop. */}
+      <header className="vg-glass sticky top-0 z-20 flex items-center justify-between gap-2 rounded-none border-x-0 border-t-0 px-4 py-3 lg:hidden">
+        <span className="flex items-center gap-2">
+          <span className="text-base font-bold text-(--color-accent)">
+            {strings.brand.name}
+          </span>
+          <span className="text-sm text-(--color-text-soft)">
+            {titleForPath(location)}
+          </span>
+        </span>
+        <span className="flex items-center gap-1">
+          <ThemeToggle />
+          <Link
+            href="/settings"
+            aria-label={strings.nav.more}
+            className="grid size-9 place-items-center rounded-(--radius-md) text-(--color-text-soft) transition-colors duration-(--duration-fast) hover:bg-(--color-surface-hover) hover:text-(--color-text)"
+          >
+            <MenuIcon />
+          </Link>
+        </span>
+      </header>
+
+      {/* pb-24 clears the bottom nav; lg:pe-64 clears the sidebar. */}
+      <main className="mx-auto w-full max-w-6xl px-4 pt-4 pb-24 lg:pe-64 lg:pb-8">
+        {children}
+      </main>
+
+      <nav
+        aria-label={strings.nav.more}
+        className="vg-glass fixed inset-x-0 bottom-0 z-30 flex justify-around rounded-none border-x-0 border-b-0 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] lg:hidden"
+      >
+        {[...PRIMARY_NAV, ACCOUNT_NAV[1]].filter(Boolean).map((item) => {
+          if (!item) return null;
+          const active = isActivePath(item.href, location);
+          const { Icon } = item;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={active ? 'page' : undefined}
+              className={[
+                'flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-(--radius-sm) px-1 py-1.5 text-[0.6875rem] font-bold',
+                'transition-colors duration-(--duration-fast) ease-(--ease)',
+                active ? 'text-(--color-accent)' : 'text-(--color-text-soft)',
+              ].join(' ')}
+            >
+              <Icon />
+              <span className="truncate">{item.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}

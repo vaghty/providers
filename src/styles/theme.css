@@ -1,0 +1,435 @@
+@import 'tailwindcss';
+
+/* Tokens sourced from providers/docs/roadmap.md §3.
+   This surface deliberately diverges from docs/design-system.md §4.2 (which
+   specifies a flat, low-glow, green Workspace) — see providers/docs/roadmap.md
+   §0 for the override and its rationale. Do not hand-edit values here without
+   updating §3 in the same commit.
+
+   Layering rule: primitives (--vg-*) are never referenced by a component.
+   Components use semantic tokens (--color-*) or .vg-* recipes only. */
+
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('/fonts/Vazirmatn-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('/fonts/Vazirmatn-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ------------------------------------------------------------------ *
+ * PRIMITIVES — the founder's five anchors, interpolated into a ramp.  *
+ * ------------------------------------------------------------------ */
+:root {
+  --vg-blue-50: #f0fbfe;
+  --vg-blue-100: #caf0f8; /* ANCHOR */
+  --vg-blue-200: #90e0ef; /* ANCHOR */
+  --vg-blue-300: #48cae4;
+  --vg-blue-400: #00b4d8; /* ANCHOR — fills/strokes only on light, 2.49:1 */
+  --vg-blue-500: #0096c7;
+  --vg-blue-600: #0077b6; /* ANCHOR — primary accent, 4.87:1 on white */
+  --vg-blue-700: #023e8a;
+  --vg-blue-800: #03045e; /* ANCHOR — deepest ink, 17.4:1 on --vg-slate-50 */
+  --vg-blue-900: #02033f;
+  --vg-blue-950: #010226;
+
+  --vg-slate-0: #ffffff;
+  --vg-slate-50: #f6f9fb;
+  --vg-slate-100: #eaf1f6;
+  --vg-slate-200: #d3e0ea;
+  --vg-slate-300: #a9bccb;
+  --vg-slate-400: #7b91a3; /* 3.4:1 on white — decorative only */
+  --vg-slate-500: #56697a; /* 5.9:1 on white */
+  --vg-slate-600: #3c4c5a;
+  --vg-slate-700: #26323d;
+  --vg-slate-800: #172029;
+  --vg-slate-900: #0d141b;
+  --vg-slate-950: #070c11;
+
+  /* Status hues are shared with the Booking surface on purpose: amber always
+     means pending, red always means taken. The accent is decoration; these
+     are language, and a provider must not have to relearn them. */
+  --vg-amber-500: #d9a628;
+  --vg-red-500: #e2504f;
+  --vg-green-500: #1fa85a;
+}
+
+/* ------------------------------------------------------------------ *
+ * SEMANTIC — LIGHT (default)                                          *
+ * ------------------------------------------------------------------ */
+@theme {
+  --color-bg: #f6f9fb;
+  --color-bg-deep: #eaf1f6;
+  --color-surface: #ffffff;
+  --color-surface-hover: rgba(0, 119, 182, 0.05);
+  --color-surface-active: rgba(0, 119, 182, 0.09);
+  --color-surface-sunken: #eaf1f6;
+
+  /* Glass tier — chrome only. Never a repeating row. */
+  --color-glass-fill: rgba(255, 255, 255, 0.66);
+  --color-glass-rim: rgba(255, 255, 255, 0.85);
+  --color-glass-tint: rgba(202, 240, 248, 0.3);
+  --color-glass-solid: #ffffff; /* reduced-transparency fallback */
+
+  --color-border: rgba(3, 4, 94, 0.11);
+  --color-hair: rgba(3, 4, 94, 0.07);
+
+  --color-accent: #0077b6;
+  --color-accent-hover: #023e8a; /* darker on light, not lighter */
+  --color-accent-ink: #ffffff;
+  --color-accent-wash: rgba(0, 119, 182, 0.09);
+  --color-accent-bright: #00b4d8; /* fill/stroke only — banned as text here */
+
+  --color-text: #03045e;
+  --color-text-soft: #56697a;
+  --color-text-faint: #7b91a3; /* decorative only — never informational */
+  --color-text-on-accent: #ffffff;
+
+  --color-held: #8a5a0f; /* amber darkened to clear AA on white */
+  --color-held-bg: rgba(217, 166, 40, 0.16);
+  --color-held-line: rgba(138, 90, 15, 0.34);
+  --color-reserved: #b03a30;
+  --color-reserved-bg: rgba(226, 80, 79, 0.1);
+  --color-success: #167a43;
+  --color-success-bg: rgba(31, 168, 90, 0.11);
+  --color-danger: #b03a30;
+  --color-danger-bg: rgba(226, 80, 79, 0.1);
+  --color-inactive-text: #7b91a3;
+  --color-inactive-bg: #eaf1f6;
+  --color-inactive-line: rgba(3, 4, 94, 0.14);
+
+  --color-backdrop: rgba(3, 4, 94, 0.34);
+  --color-selection: rgba(144, 224, 239, 0.55);
+  --color-scroll-thumb: rgba(3, 4, 94, 0.2);
+  --color-skeleton-a: rgba(3, 4, 94, 0.06);
+  --color-skeleton-b: rgba(3, 4, 94, 0.11);
+
+  /* Chart ramp — ordered for categorical use, checked for adjacent contrast.
+     See providers/docs/roadmap.md §2.1: charts are hand-rolled SVG. */
+  --color-chart-1: #0077b6;
+  --color-chart-2: #00b4d8;
+  --color-chart-3: #023e8a;
+  --color-chart-4: #48cae4;
+  --color-chart-5: #90e0ef;
+
+  --radius-lg: 18px;
+  --radius-md: 12px;
+  --radius-sm: 8px;
+
+  --glass-blur: 22px;
+  --glass-saturate: 165%;
+
+  /* One motion language with the Booking surface — same easing curve.
+     Durations here are deliberately shorter: this app is opened thousands
+     of times by the same person. */
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --duration-fast: 120ms;
+  --duration-base: 160ms;
+
+  --font-sans: 'Vazirmatn', -apple-system, 'Segoe UI', sans-serif;
+
+  --shadow-card:
+    0 1px 2px rgba(3, 4, 94, 0.05), 0 4px 12px -4px rgba(3, 4, 94, 0.07);
+  --shadow-pop:
+    0 2px 8px rgba(3, 4, 94, 0.07), 0 20px 40px -16px rgba(3, 4, 94, 0.18);
+  --shadow-bar: 0 -6px 22px -14px rgba(3, 4, 94, 0.18);
+  --glow-focus: 0 0 0 3px rgba(0, 119, 182, 0.28);
+}
+
+/* ------------------------------------------------------------------ *
+ * SEMANTIC — DARK                                                     *
+ * Overrides values only. Never introduces a name light does not have. *
+ * ------------------------------------------------------------------ */
+[data-theme='dark'] {
+  --color-bg: #05081a;
+  --color-bg-deep: #030510;
+  --color-surface: #0b1230;
+  --color-surface-hover: rgba(0, 180, 216, 0.08);
+  --color-surface-active: rgba(0, 180, 216, 0.14);
+  --color-surface-sunken: #080d24;
+
+  --color-glass-fill: rgba(12, 20, 52, 0.6);
+  --color-glass-rim: rgba(144, 224, 239, 0.14);
+  --color-glass-tint: rgba(0, 119, 182, 0.16);
+  --color-glass-solid: #0b1230;
+
+  --color-border: rgba(144, 224, 239, 0.13);
+  --color-hair: rgba(144, 224, 239, 0.08);
+
+  --color-accent: #00b4d8; /* 8.1:1 on --color-bg — safe as text here */
+  --color-accent-hover: #48cae4;
+  --color-accent-ink: #02132a;
+  --color-accent-wash: rgba(0, 180, 216, 0.14);
+  --color-accent-bright: #90e0ef;
+
+  --color-text: #caf0f8; /* 15.6:1 on --color-bg */
+  --color-text-soft: #8fb0c4;
+  --color-text-faint: #6b8598;
+  --color-text-on-accent: #02132a;
+
+  --color-held: #e5b84a;
+  --color-held-bg: rgba(217, 166, 40, 0.15);
+  --color-held-line: rgba(229, 184, 74, 0.36);
+  --color-reserved: #f2706b;
+  --color-reserved-bg: rgba(226, 80, 79, 0.14);
+  --color-success: #45c983;
+  --color-success-bg: rgba(31, 168, 90, 0.14);
+  --color-danger: #f2706b;
+  --color-danger-bg: rgba(226, 80, 79, 0.14);
+  --color-inactive-text: #6b8598;
+  --color-inactive-bg: rgba(144, 224, 239, 0.06);
+  --color-inactive-line: rgba(144, 224, 239, 0.16);
+
+  --color-backdrop: rgba(2, 4, 16, 0.62);
+  --color-selection: rgba(0, 119, 182, 0.5);
+  --color-scroll-thumb: rgba(144, 224, 239, 0.22);
+  --color-skeleton-a: rgba(144, 224, 239, 0.06);
+  --color-skeleton-b: rgba(144, 224, 239, 0.12);
+
+  --color-chart-1: #00b4d8;
+  --color-chart-2: #90e0ef;
+  --color-chart-3: #0096c7;
+  --color-chart-4: #48cae4;
+  --color-chart-5: #caf0f8;
+
+  --shadow-card:
+    0 1px 0 rgba(144, 224, 239, 0.06) inset,
+    0 10px 26px -18px rgba(0, 0, 0, 0.9);
+  --shadow-pop:
+    0 1px 0 rgba(144, 224, 239, 0.08) inset,
+    0 28px 56px -24px rgba(0, 0, 0, 0.95);
+  --shadow-bar: 0 -8px 26px -16px rgba(0, 0, 0, 0.9);
+  --glow-focus: 0 0 0 3px rgba(0, 180, 216, 0.32);
+}
+
+/* ------------------------------------------------------------------ *
+ * BASE                                                                *
+ * ------------------------------------------------------------------ */
+@layer base {
+  * {
+    min-width: 0;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Numbers must not shift width as they tick — countdowns, money, KPI deltas. */
+  :where(td, th, time, output, .vg-num) {
+    font-variant-numeric: tabular-nums;
+  }
+
+  ::selection {
+    background: var(--color-selection);
+  }
+
+  :where(h1, h2, h3, h4) {
+    margin: 0;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+  h1 {
+    font-size: 1.5rem;
+  }
+  h2 {
+    font-size: 1.1875rem;
+  }
+  h3 {
+    font-size: 1rem;
+  }
+  h4 {
+    font-size: 0.9375rem;
+  }
+
+  :where(p, ul, ol) {
+    margin: 0;
+  }
+
+  :where(button, input, select, textarea) {
+    font: inherit;
+    color: inherit;
+  }
+
+  :where(button) {
+    cursor: pointer;
+  }
+  :where(button:disabled) {
+    cursor: not-allowed;
+  }
+
+  :where(a) {
+    color: var(--color-accent);
+    text-decoration: none;
+  }
+
+  /* One focus treatment for the whole app. Never removed, only restyled. */
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: none;
+    box-shadow: var(--glow-focus);
+    border-radius: var(--radius-sm);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-scroll-thumb);
+    border-radius: 99px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * RECIPES                                                             *
+ * ------------------------------------------------------------------ */
+@layer components {
+  /* The liquid-glass material. Chrome only — sidebar, topbar, sheets,
+     popovers, KPI tiles, sticky bars. Applying this to a table row is the
+     failure mode docs/design-system.md §4.2 warned about, and that warning
+     still stands even though the surface changed. */
+  .vg-glass {
+    background:
+      linear-gradient(180deg, var(--color-glass-rim), transparent 40%),
+      linear-gradient(0deg, var(--color-glass-tint), transparent 36%),
+      var(--color-glass-fill);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    -webkit-backdrop-filter: blur(var(--glass-blur))
+      saturate(var(--glass-saturate));
+    border: 1px solid var(--color-glass-rim);
+    box-shadow:
+      inset 0 1px 0 var(--color-glass-rim),
+      var(--shadow-card);
+  }
+
+  /* Opaque tier — everything that repeats. Rows, cards, tables, list items. */
+  .vg-panel {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+  }
+
+  .vg-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    padding: 1rem 1.125rem;
+  }
+
+  .vg-card-title {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--color-text-soft);
+    margin-bottom: 0.625rem;
+  }
+
+  /* Hatch for non-working / blocked time. Same visual language as the
+     clients app's inactive slots, so the two surfaces read alike. */
+  .vg-hatch {
+    background-image: repeating-linear-gradient(
+      135deg,
+      var(--color-inactive-line) 0 1.5px,
+      transparent 1.5px 7px
+    );
+  }
+
+  .vg-skeleton {
+    background: linear-gradient(
+      90deg,
+      var(--color-skeleton-a) 25%,
+      var(--color-skeleton-b) 37%,
+      var(--color-skeleton-a) 63%
+    );
+    background-size: 400% 100%;
+    animation: vg-shimmer 1.4s ease-in-out infinite;
+    border-radius: var(--radius-sm);
+  }
+}
+
+@keyframes vg-shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0 50%;
+  }
+}
+
+@keyframes vg-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes vg-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes vg-sheet-up {
+  from {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * ACCESSIBILITY ESCAPE HATCHES                                        *
+ * ------------------------------------------------------------------ */
+
+/* Glass is a preference, not a requirement. Under reduced transparency every
+   tier collapses to an opaque fill — which is also the cheap path on weak
+   hardware. */
+@media (prefers-reduced-transparency: reduce) {
+  .vg-glass {
+    background: var(--color-glass-solid);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-color: var(--color-border);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
