@@ -290,14 +290,61 @@ export const strings = {
     installBody: 'دسترسی سریع از صفحهٔ اصلی گوشی، بدون مرورگر.',
     installAction: 'نصب',
     installDismiss: 'نه، ممنون',
-    iosSheetTitle: 'افزودن به صفحهٔ اصلی',
-    // The two quoted labels stay in English on purpose: that is exactly what
-    // iOS renders, even on a Persian-locale device. Translating them would
-    // leave the provider hunting for a menu item that does not exist.
-    iosStep1: 'در نوار پایین سافاری، دکمهٔ اشتراک‌گذاری را بزنید.',
-    iosStep2: '«Add to Home Screen» را انتخاب کنید.',
-    iosStep3: 'روی «Add» بزنید.',
-    iosSheetClose: 'باشه',
+    // — Install guide —
+    // Quoted labels stay in English wherever iOS or Chrome renders them in
+    // English regardless of device locale. Translating them would leave the
+    // provider hunting for a menu item that does not exist.
+    guideTitle: 'افزودن پنل به صفحهٔ اصلی',
+    guideOpen: 'راهنمای نصب روی گوشی',
+    guideClose: 'باشه',
+
+    stepsTitle: 'مرحله‌به‌مرحله',
+
+    iosSafari1: 'در نوار پایین Safari، دکمهٔ اشتراک‌گذاری را بزنید.',
+    iosSafari2: 'کمی پایین بروید و «Add to Home Screen» را انتخاب کنید.',
+    iosSafari3: 'در بالای صفحه روی «Add» بزنید.',
+
+    iosOtherTitle: 'اول این صفحه را در Safari باز کنید',
+    iosOther1: 'دکمهٔ منو (⋯) در گوشهٔ صفحه را بزنید.',
+    iosOther2: '«Open in Safari» یا «باز کردن در Safari» را انتخاب کنید.',
+    iosOther3: 'بعد از باز شدن Safari، دوباره همین راهنما را باز کنید.',
+    iosOtherNote:
+      'افزودن به صفحهٔ اصلی فقط در Safari ممکن است — مرورگرهای داخل تلگرام و اینستاگرام این امکان را ندارند.',
+
+    androidChrome1: 'دکمهٔ منو (⋮) در گوشهٔ بالای مرورگر را بزنید.',
+    androidChrome2:
+      '«Install app» یا «Add to Home screen» را انتخاب کنید. اگر دکمهٔ «نصب» بالا را زدید، همین کافی است.',
+    androidChrome3: 'روی «Install» یا «Add» بزنید.',
+
+    androidOtherTitle: 'اول این صفحه را در Chrome باز کنید',
+    androidOther1: 'دکمهٔ منو (⋮) در گوشهٔ صفحه را بزنید.',
+    androidOther2: '«Open in browser» یا «باز کردن در مرورگر» را انتخاب کنید.',
+    androidOther3: 'بعد از باز شدن Chrome، دوباره همین راهنما را باز کنید.',
+    androidOtherNote:
+      'مرورگرهای داخل تلگرام و اینستاگرام امکان افزودن به صفحهٔ اصلی را ندارند.',
+
+    desktop1: 'در نوار آدرس مرورگر، آیکون نصب را بزنید.',
+    desktop2: 'اگر آن را نمی‌بینید، از منوی مرورگر «Install» را انتخاب کنید.',
+    desktopNote:
+      'روی کامپیوتر هم کار می‌کند؛ پنل نصب‌شده بدون نوار مرورگر باز می‌شود.',
+
+    installedTitle: 'نصب شده است',
+    installedBody: 'پنل از صفحهٔ اصلی باز می‌شود. چیزی برای انجام نمانده.',
+
+    benefitsTitle: 'بعد از نصب چه فرقی می‌کند؟',
+    benefitFast: 'سریع‌تر باز می‌شود؛ برای پنلی که روزی چند بار باز می‌کنی مهم است.',
+    benefitOffline:
+      'با اینترنت ضعیف یا قطع، پنل باز می‌شود و آخرین نوبت‌هایی که دیده‌ای را نشان می‌دهد.',
+    benefitFullscreen: 'تمام‌صفحه و بدون نوار مرورگر؛ فضای بیشتری برای تقویم.',
+    benefitCounter: 'روی گوشی یا تبلت پیشخوان، یک ضربه تا تقویم روز.',
+
+    tipsTitle: 'نکته‌ها',
+    tipUpdate:
+      'هر وقت پیام «نسخهٔ جدید آماده است» را دیدی، روی «بروزرسانی» بزن تا آخرین نسخه را داشته باشی.',
+    tipOfflineStale:
+      'وقتی نوار «اتصال اینترنت برقرار نیست» را می‌بینی، نوبت‌های تازه هنوز نیامده‌اند — تا برگشتن اتصال روی این اطلاعات تصمیم نگیر.',
+    tipReminders:
+      'نصب پنل جای پیامک‌های یادآوری را نمی‌گیرد؛ یادآوری‌ها همچنان پیامکی ارسال می‌شوند.',
   },
 } as const;
 

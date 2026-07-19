@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   DISMISS_COOLDOWN_MS,
-  detectPlatform,
   shouldOfferInstall,
   type InstallContext,
 } from '@/pwa/installPolicy';
@@ -14,7 +13,7 @@ function context(overrides: Partial<InstallContext> = {}): InstallContext {
     sessionCount: 3,
     dismissedAt: null,
     standalone: false,
-    platform: 'android',
+    platform: 'android-chrome',
     profileComplete: true,
     ...overrides,
   };
@@ -72,43 +71,20 @@ describe('shouldOfferInstall', () => {
     expect(shouldOfferInstall(context({ standalone: true }), NOW)).toBe(false);
   });
 
-  it('stays quiet where installing is impossible', () => {
-    expect(shouldOfferInstall(context({ platform: 'none' }), NOW)).toBe(false);
-  });
-});
-
-describe('detectPlatform', () => {
-  const IOS_SAFARI =
-    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1';
-  const ANDROID_CHROME =
-    'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36';
-
-  it('prefers the native prompt wherever it is offered', () => {
-    expect(detectPlatform(ANDROID_CHROME, true)).toBe('android');
-  });
-
-  it('falls back to manual instructions on iOS Safari', () => {
-    // iOS never fires beforeinstallprompt and exposes no install API at all.
-    expect(detectPlatform(IOS_SAFARI, false)).toBe('ios');
-  });
-
-  it('stays silent in iOS in-app browsers, which cannot add to home screen', () => {
-    for (const app of ['Instagram 300.0', 'FBAV/450.0', 'Telegram-iOS']) {
-      expect(detectPlatform(`${IOS_SAFARI} ${app}`, false)).toBe('none');
-    }
-  });
-
-  it('stays silent in non-Safari iOS browsers, which have no A2HS entry', () => {
-    expect(detectPlatform(`${IOS_SAFARI} CriOS/124.0`, false)).toBe('none');
-    expect(detectPlatform(`${IOS_SAFARI} FxiOS/125.0`, false)).toBe('none');
-  });
-
-  it('stays silent on a desktop browser that never offered a prompt', () => {
+  it('stays quiet where installing needs a different browser first', () => {
+    // A provider who opened the panel link from a Telegram message. The guide
+    // still explains the Safari/Chrome route if they open it from Settings.
+    expect(shouldOfferInstall(context({ platform: 'ios-other' }), NOW)).toBe(
+      false,
+    );
     expect(
-      detectPlatform(
-        'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124.0 Safari/537.36',
-        false,
-      ),
-    ).toBe('none');
+      shouldOfferInstall(context({ platform: 'android-other' }), NOW),
+    ).toBe(false);
+  });
+
+  it('does not interrupt on desktop — the banner is a mobile affordance', () => {
+    expect(shouldOfferInstall(context({ platform: 'desktop' }), NOW)).toBe(
+      false,
+    );
   });
 });

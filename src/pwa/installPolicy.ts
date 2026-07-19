@@ -11,7 +11,7 @@
  * Pure and side-effect free so `installPolicy.test.ts` can pin the rules down.
  */
 
-export type InstallPlatform = 'android' | 'ios' | 'none';
+import { canPromptInstall, type Platform } from '@/pwa/platform';
 
 export interface InstallContext {
   /** Current route path. */
@@ -22,8 +22,8 @@ export interface InstallContext {
   dismissedAt: number | null;
   /** Already running as an installed app. */
   standalone: boolean;
-  /** Whether an install is technically possible here. */
-  platform: InstallPlatform;
+  /** Which install path this browser supports. */
+  platform: Platform;
   /** Provider has finished onboarding — `SetupBanner` is gone. */
   profileComplete: boolean;
 }
@@ -39,7 +39,10 @@ export function shouldOfferInstall(
   now: number,
 ): boolean {
   if (context.standalone) return false;
-  if (context.platform === 'none') return false;
+  // Mobile, and only where installing works without switching browsers first.
+  // An in-app browser still gets full instructions, but only if the provider
+  // opens the guide from Settings — see the note in platform.ts.
+  if (!canPromptInstall(context.platform)) return false;
   if (!ALLOWED_PATHS.has(context.path)) return false;
   // Never alongside SetupBanner — two competing banners read as noise and the
   // setup one is the one that actually needs acting on.
@@ -55,32 +58,4 @@ export function shouldOfferInstall(
   // Never on a first visit: someone still deciding whether they trust the
   // product does not want an install prompt.
   return context.sessionCount >= 2;
-}
-
-/**
- * Which install affordance, if any, this browser supports.
- *
- * `promptAvailable` reflects whether a `beforeinstallprompt` event was captured.
- * iOS never fires it and offers no API at all, so it gets manual instructions —
- * detected by UA because there is genuinely nothing else to test for. In-app
- * browsers are excluded: they cannot add to the home screen, so instructions
- * there would be a dead end.
- */
-export function detectPlatform(
-  userAgent: string,
-  promptAvailable: boolean,
-): InstallPlatform {
-  if (promptAvailable) return 'android';
-
-  const isIos = /iphone|ipad|ipod/i.test(userAgent);
-  if (!isIos) return 'none';
-
-  const isInAppBrowser =
-    /fban|fbav|instagram|telegram|line\/|micromessenger/i.test(userAgent);
-  if (isInAppBrowser) return 'none';
-
-  // Safari only: other iOS browsers render in WKWebView and have no A2HS entry.
-  const isSafari =
-    /safari/i.test(userAgent) && !/crios|fxios|edgios/i.test(userAgent);
-  return isSafari ? 'ios' : 'none';
 }

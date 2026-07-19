@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation } from 'wouter';
 import { Button } from '@/components/Button';
-import { Sheet } from '@/components/Sheet';
 import { strings } from '@/lib/strings';
 import { useConnectivity } from '@/lib/useConnectivity';
 import { applyUpdate, onUpdateAvailable } from '@/pwa/registerPwa';
-import {
-  detectPlatform,
-  shouldOfferInstall,
-  type InstallPlatform,
-} from '@/pwa/installPolicy';
+import { InstallGuide } from '@/pwa/InstallGuide';
+import { onOpenInstallGuide } from '@/pwa/guideBus';
+import { shouldOfferInstall } from '@/pwa/installPolicy';
+import { detectPlatform, isStandalone, type Platform } from '@/pwa/platform';
 import {
   isUpdateDismissible,
   markOffered,
@@ -101,11 +99,42 @@ function UpdateBanner() {
   );
 }
 
-function InstallBanner({ profileComplete }: PwaSurfacesProps) {
+/**
+ * Owns both the install banner and the guide sheet.
+ *
+ * Always mounted, even when `bannerAllowed` is false, because it also hosts the
+ * guide-bus listener — the «راهنمای نصب روی گوشی» row in Settings has to work
+ * regardless of whether an update banner is occupying the prompt slot.
+ */
+function InstallBanner({
+  profileComplete,
+  bannerAllowed,
+}: PwaSurfacesProps & { bannerAllowed: boolean }) {
   const [location] = useLocation();
-  const [platform, setPlatform] = useState<InstallPlatform>('none');
+  // Derived at init rather than from an effect: all inputs are readable
+  // synchronously, so an effect would render once with wrong values and then
+  // correct itself — a visible flash of a banner that should never show.
+  // `countSession` is idempotent within a session, so StrictMode's double
+  // invocation of these initialisers does not inflate the visit count.
+  const [platform] = useState<Platform>(() =>
+    detectPlatform(navigator.userAgent),
+  );
+  const [standalone, setStandalone] = useState(isStandalone);
+  const [offer, setOffer] = useState(() =>
+    shouldOfferInstall(
+      {
+        path: window.location.pathname,
+        sessionCount: countSession(),
+        dismissedAt: readInstallDismissedAt(),
+        standalone: isStandalone(),
+        platform: detectPlatform(navigator.userAgent),
+        profileComplete,
+      },
+      Date.now(),
+    ),
+  );
   const [dismissed, setDismissed] = useState(false);
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   // Chrome's beforeinstallprompt. Typed locally rather than pulled from a lib —
   // it is not in the DOM lib and this is the only place it is used.
   const [deferred, setDeferred] = useState<
@@ -113,106 +142,80 @@ function InstallBanner({ profileComplete }: PwaSurfacesProps) {
   >(null);
 
   useEffect(() => {
-    const standalone =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      // iOS-only, and not in the DOM lib.
-      (navigator as Navigator & { standalone?: boolean }).standalone === true;
-
-    function evaluate(promptEvent: typeof deferred) {
-      const detected = detectPlatform(navigator.userAgent, promptEvent !== null);
-      const offer = shouldOfferInstall(
-        {
-          path: window.location.pathname,
-          sessionCount: countSession(),
-          dismissedAt: readInstallDismissedAt(),
-          standalone,
-          platform: detected,
-          profileComplete,
-        },
-        Date.now(),
-      );
-      setPlatform(offer ? detected : 'none');
-    }
-
     function handleBeforeInstall(event: Event) {
       // Suppress Chrome's own mini-infobar so the ask happens on our terms.
       event.preventDefault();
-      const typed = event as Event & { prompt: () => Promise<void> };
-      setDeferred(typed);
-      evaluate(typed);
+      setDeferred(event as Event & { prompt: () => Promise<void> });
     }
 
     function handleInstalled() {
-      setPlatform('none');
+      setOffer(false);
+      setStandalone(true);
       // Far-future stamp: installed is permanent as far as this prompt cares.
       writeInstallDismissedAt(Number.MAX_SAFE_INTEGER);
     }
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstall);
     window.addEventListener('appinstalled', handleInstalled);
-    evaluate(null);
+
+    // Opened deliberately from Settings. That path ignores the trigger policy
+    // entirely — a provider who went looking for the guide gets it wherever
+    // they are, including in an in-app browser where the answer is "open in
+    // Safari first".
+    const unsubscribe = onOpenInstallGuide(() => setGuideOpen(true));
 
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
       window.removeEventListener('appinstalled', handleInstalled);
+      unsubscribe();
     };
-  }, [profileComplete]);
+  }, []);
 
   const dismiss = useCallback(() => {
     writeInstallDismissedAt(Date.now());
     setDismissed(true);
   }, []);
 
-  const install = useCallback(() => {
-    if (platform === 'ios') {
-      setSheetOpen(true);
-      return;
-    }
+  const nativeInstall = useCallback(() => {
     void deferred?.prompt();
+    setGuideOpen(false);
     setDismissed(true);
-  }, [platform, deferred]);
+  }, [deferred]);
 
   // Re-checked against the live route: the policy runs on mount, but navigating
   // away must take the banner with it without waiting for a remount.
-  if (dismissed || platform === 'none' || location !== '/') return null;
+  const showBanner = bannerAllowed && offer && !dismissed && location === '/';
 
   return (
     <>
-      <div className="vg-panel mb-3 flex flex-wrap items-center gap-3 rounded-(--radius-md) px-4 py-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold text-(--color-text)">
-            {strings.pwa.installTitle}
-          </p>
-          <p className="text-sm text-(--color-text-soft)">
-            {strings.pwa.installBody}
-          </p>
+      {showBanner && (
+        <div className="vg-panel mb-3 flex flex-wrap items-center gap-3 rounded-(--radius-md) px-4 py-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold text-(--color-text)">
+              {strings.pwa.installTitle}
+            </p>
+            <p className="text-sm text-(--color-text-soft)">
+              {strings.pwa.installBody}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <Button size="sm" onClick={() => setGuideOpen(true)}>
+              {strings.pwa.installAction}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={dismiss}>
+              {strings.pwa.installDismiss}
+            </Button>
+          </div>
         </div>
-        <div className="flex gap-2">
-          <Button size="sm" onClick={install}>
-            {strings.pwa.installAction}
-          </Button>
-          <Button size="sm" variant="ghost" onClick={dismiss}>
-            {strings.pwa.installDismiss}
-          </Button>
-        </div>
-      </div>
+      )}
 
-      <Sheet
-        open={sheetOpen}
-        onClose={() => setSheetOpen(false)}
-        title={strings.pwa.iosSheetTitle}
-        footer={
-          <Button block onClick={() => setSheetOpen(false)}>
-            {strings.pwa.iosSheetClose}
-          </Button>
-        }
-      >
-        <ol className="flex list-inside list-decimal flex-col gap-2 text-sm text-(--color-text-soft)">
-          <li>{strings.pwa.iosStep1}</li>
-          <li>{strings.pwa.iosStep2}</li>
-          <li>{strings.pwa.iosStep3}</li>
-        </ol>
-      </Sheet>
+      <InstallGuide
+        open={guideOpen}
+        onClose={() => setGuideOpen(false)}
+        platform={platform}
+        standalone={standalone}
+        onNativeInstall={deferred ? nativeInstall : undefined}
+      />
     </>
   );
 }
@@ -227,11 +230,14 @@ export default function PwaSurfaces({ profileComplete }: PwaSurfacesProps) {
   return (
     <>
       {connectivity === 'offline' && <OfflineBar />}
-      {updatePending ? (
-        <UpdateBanner />
-      ) : (
-        <InstallBanner profileComplete={profileComplete} />
-      )}
+      {updatePending && <UpdateBanner />}
+      {/* Always mounted — it hosts the guide sheet and the guide-bus listener,
+          which the Settings row needs whether or not a banner is showing. Only
+          the banner itself yields to a pending update. */}
+      <InstallBanner
+        profileComplete={profileComplete}
+        bannerAllowed={!updatePending}
+      />
     </>
   );
 }

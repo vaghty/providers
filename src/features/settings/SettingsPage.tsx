@@ -15,6 +15,9 @@ import { setMode, useTheme, type ThemeMode } from '@/lib/theme';
 import { describeError, strings } from '@/lib/strings';
 import { formatPhone } from '@/lib/format';
 import { CLIENTS_BASE_URL } from '@/lib/env';
+// Function-only import: the guide itself lives in the PWA chunk, so linking to
+// it from here costs a few bytes rather than pulling the sheet into this page.
+import { openInstallGuide } from '@/pwa/guideBus';
 
 const USERNAME_PATTERN = /^[a-z0-9_]{3,30}$/;
 
@@ -99,6 +102,26 @@ export function SettingsPage() {
           }}
         >
           مرور مراحل راه‌اندازی
+        </Button>
+      </Card>
+
+      {/* The permanent route back to the install guide. Without it, a provider
+          who dismissed the banner — or who never saw one because they are in an
+          in-app browser that cannot install — has no way to reach the
+          instructions. */}
+      <Card>
+        <CardTitle>نصب روی گوشی</CardTitle>
+        <p className="text-sm text-(--color-text-soft)">
+          پنل را به صفحهٔ اصلی گوشی اضافه کنید تا سریع‌تر باز شود و با اینترنت
+          ضعیف هم کار کند.
+        </p>
+        <Button
+          variant="secondary"
+          size="sm"
+          className="mt-3"
+          onClick={openInstallGuide}
+        >
+          {strings.pwa.guideOpen}
         </Button>
       </Card>
 

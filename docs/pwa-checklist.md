@@ -31,7 +31,11 @@ Ordered so a failure short-circuits the rest. Rows 1–4 are desktop Chrome agai
 | P19 | **iOS offline** | Airplane mode, relaunch from the home screen | Shell loads, offline bar shows | ☐ |
 | P20 | **iOS instructions accuracy** | Trigger the install sheet on the target iOS version | The three steps match what iOS actually renders, including the English "Add to Home Screen" / "Add" labels | ☐ |
 | P21 | **Android install + theming** | Chrome on a real device | Install bar per policy; `appinstalled` suppresses it permanently; `theme_color` `#0077b6` tints the status bar; maskable icon is not cropped (DevTools → Manifest → "Show only the minimum safe area for maskable icons") | ☐ |
-| P22 | **Dev-scope collision** | `VITE_PWA_DEV=1 yarn dev` in both apps; open `providers.localhost:5174` and `clients.localhost:5173`; then plain `localhost:5174` | Two independent registrations. On plain `localhost` the dev guard unregisters rather than serving the sibling app's stale shell | ☐ |
+| P22 | **Install guide — reachable from Settings** | Settings → «نصب روی گوشی» → «راهنمای نصب روی گوشی» | Guide opens. Also confirm it opens while an update banner is showing, and after the install banner has been dismissed — it is mounted independently of both | ☐ |
+| P23 | **Install guide — per-OS branches** | Open the guide on iOS Safari, Android Chrome, an in-app browser (open the panel link from a Telegram message), and desktop | Each shows steps matching that browser's real UI, with the share/menu glyph on the first step. In-app browsers get the **«اول این صفحه را در Chrome/Safari باز کنید»** branch, not impossible A2HS steps. On Chromium a «نصب» button appears above the steps and fires the native prompt | ☐ |
+| P24 | **Install guide — already installed** | Launch from the home screen, then open the guide | Shows «نصب شده است» and the tips — no install steps, no benefits list | ☐ |
+| P25 | **Guide does not overpromise notifications** ⚠️ | Read the tips section | The «نصب پنل جای پیامک‌های یادآوری را نمی‌گیرد» line is present. Push is not built; a provider who stops relying on SMS reminders because they installed the panel would miss appointments | ☐ |
+| P26 | **Dev-scope collision** | `VITE_PWA_DEV=1 yarn dev` in both apps; open `providers.localhost:5174` and `clients.localhost:5173`; then plain `localhost:5174` | Two independent registrations. On plain `localhost` the dev guard unregisters rather than serving the sibling app's stale shell | ☐ |
 
 ## Budget gate (blocking)
 
