@@ -50,6 +50,14 @@ Every glass tier also has a `prefers-reduced-transparency` fallback to a solid f
 fastest way to destroy scroll performance on the mid-range Android hardware this market
 actually runs.
 
+> **Amended by §0.5 (2026-07-19).** Repeating rows are now *translucent* — but still
+> carry **no `backdrop-filter`**. The sentence above conflated two things: transparency
+> and blur. Only the blur was ever the performance problem. Alpha compositing is
+> effectively free and scales to hundreds of rows, so the content tier can show the
+> ambient field through it without paying the cost this paragraph is guarding. The
+> actual rule, restated: **`backdrop-filter` is chrome-only.** That is unchanged and
+> still absolute.
+
 ### 0.2 The accent hue changes from green to blue
 
 `design-system.md` §3 defines one accent hue (`--vg-green-500: #1fa85a`) shared by both
@@ -207,6 +215,17 @@ is written, not discovered in an audit later.
 | `#caf0f8` on `#03045e` (body text, dark) | 15.6:1 | ✅ AAA |
 | `#00b4d8` on `#070c11` (accent, dark) | 8.1:1 | ✅ AAA |
 | `#00b4d8` on `#ffffff` | 2.49:1 | 🔴 **banned as light-mode text.** Fill/stroke only |
+| `#03045e` on the veil tier at worst case (light) | 17.75 → **16.74**:1 | ✅ AAA |
+| `#56697a` on the veil tier at worst case (light) | 5.68 → **5.35**:1 | ✅ AA — the worst pair on either theme |
+| `#caf0f8` on the veil tier at worst case (dark) | 15.16 → **14.95**:1 | ✅ AAA |
+| `#8fb0c4` on the veil tier at worst case (dark) | 8.02 → **7.92**:1 | ✅ AAA |
+
+The four veil rows measure text on `.vg-card` / `.vg-panel` with an ambient glyph at
+its **peak** alpha sitting directly underneath — the worst ground the translucent
+content tier can produce (§0.5). The arrow is opaque → over-glyph. The cost is at most
+a third of a stop and the binding pair is light-mode soft text at 5.35:1. **Re-derive
+these before lowering `--color-surface-veil`'s alpha or raising the glyph opacity
+band**; they are the reason both numbers are where they are.
 
 The last two rows are the trap in this palette: `#00b4d8` is the most attractive color
 in the set and is unusable for text on light. It is the dark-mode accent and a
@@ -690,6 +709,47 @@ Carried from `clients/docs/roadmap.md` Appendix D, plus two additions.
 
 ---
 
+## 8a. Calendar sync & notifications
+
+Added 2026-07-19. The founder asked for "calendar connected to their phone with
+reminders and notifications automatically". No single mechanism does both, so
+this is deliberately split across three.
+
+| Mechanism | Delivers | Does NOT deliver |
+|---|---|---|
+| **ICS subscription feed** (`webcal://`) | bookings appear in iPhone/Google/Outlook automatically | **reliable alarms** — iOS usually ignores `VALARM` on subscribed calendars, Google ignores it outright |
+| **Provider SMS reminders** (24h + 2h) | the reminder a provider actually depends on | nothing in-calendar |
+| *(deferred)* PWA + Web Push | rich in-app notifications | needs an installed PWA on iOS 16.4+ |
+
+**The latency caveat, stated plainly because it will generate support
+questions otherwise:** refresh cadence belongs to the subscriber's calendar
+client, not to us. Apple honours `REFRESH-INTERVAL` (user-settable to 5 min);
+**Google Calendar refreshes subscribed ICS feeds every 8–24 hours and that is
+not configurable by anyone.** A booking made this morning may not surface in
+Google until tomorrow. The settings card says so in Persian, and points at SMS
+as the channel to rely on.
+
+**Why not the Google Calendar API,** which would be instant and support real
+reminders: it needs OAuth, a verified Google Cloud project, and — decisively —
+Google's APIs are unreliable and frequently blocked from Iran. An ICS feed has
+no third-party dependency and no per-vendor review.
+
+**Security:** the feed URL's secret path segment *is* the credential (a
+calendar client cannot send a bearer token). 32 random bytes, base64url.
+Stored in plaintext rather than hashed — a deliberate divergence from the
+refresh-token precedent, because a calendar URL must stay re-readable across
+device changes, and hash-only storage would force a rotation (breaking every
+subscribed device) merely to re-display it. What it grants is read access to
+the provider's own booking times and client first names: no credentials, no
+money movement, no write path. Rotation and revocation are one tap each.
+
+**Open decision #6:** if a provider ever shares their feed URL and wants the
+old one dead without re-subscribing every device, that is what rotation is —
+there is no per-device revocation. Adequate at this scale; revisit only if it
+comes up.
+
+---
+
 ## 8b. Build log
 
 | Phase | Status | Result |
@@ -702,10 +762,20 @@ Carried from `clients/docs/roadmap.md` Appendix D, plus two additions.
 | 4 — Calendar | ✅ | day + week, overlap layout, now-line, hatched non-working |
 | 6 — Services + Schedule | ✅ | full CRUD, weekly editor, exceptions, warnings surfaced |
 | H — Home | ✅ | KPI row, next appointment, today's agenda |
-| 5, 7, 8, 9, 10, 11 | ⬜ | pending |
+| C — Calendar sync + SMS reminders | ✅ | ICS feed, provider reminders — see §8a |
+| 5 — Bookings list + detail | ✅ | outcome, cancel-with-reason, fee-separated money breakdown |
+| A — Ambient backdrop | ✅ | 16 glyphs, 36 slots, off-glass on the shell — see §0.4 |
+| 7, 8, 9, 10, 11 | ⬜ | pending — see `backlog.md` |
 
-Entry 70.4 KB gz (budget 110), CSS 7.9 KB gz (budget 22), largest route chunk
-3.4 KB gz (budget 45). 141 tests.
+Entry 71.3 KB gz (budget 110), CSS 8.3 KB gz (budget 22), largest route chunk
+7.6 KB gz (budget 45). 226 tests.
+
+The entry/CSS/test figures above had drifted badly — they were last written at
+Phase 5 and never updated as bookings, settings and `numberWords` landed. The
+numbers here were re-measured from a clean `yarn build` on 2026-07-19. Phase A's
+own contribution, isolated by building with the mount removed, is **+0.10 KB gz
+entry** (a dynamic-import stub) and a 2.0 KB gz lazy chunk. If a future change
+moves entry by more than a rounding error, the `lazy()` boundary has broken.
 
 **Deviation to note:** Phase 4 shipped **day and week only — no month view**, and
 `useAgenda` composes the agenda from three existing endpoints
@@ -713,6 +783,157 @@ Entry 70.4 KB gz (budget 110), CSS 7.9 KB gz (budget 22), largest route chunk
 works today and keeps the swap to B6 confined to one hook, but it inherits the
 100-row page cap, which is why the month view was not attempted on top of it.
 Month view is blocked on B6, not deferred by preference.
+
+### Corrections after first real use (2026-07-19)
+
+Reported by the founder after driving the app by hand. Four were bugs, three
+were product decisions that changed.
+
+| # | Symptom | Root cause | Fix |
+|---|---|---|---|
+| 1 | Every route bounced to `/onboarding` | `RequireAuth` redirected while `profileComplete` was false — and the wizard had no exit, so the pages that would have *made* it true were unreachable | Redirect moved to `RootRoute`, fires **once**, keyed off a `vaghty.p.setupSeen` flag. Incomplete profile is now a dismissible banner |
+| 2 | `property isFullPrice should not exist` on service create | The column existed on the entity but was never added to `CreateServiceDto`/`UpdateServiceDto`/`ServiceResponse`, and `forbidNonWhitelisted` rejects unknown fields outright | Added to all three DTOs + a `validation.boolean` i18n key that was also missing |
+| 3 | Username could not be corrected | Set-once by design (`USERNAME_ALREADY_SET`) | Removed. See §0.3 |
+| 4 | No way to sign out | `POST /auth/logout` existed; nothing in the UI called it | Settings page with a confirmed sign-out |
+
+**Product changes made at the same time:**
+
+- **Onboarding is a guide, not a gate.** Every step is skippable, each step
+  saves as it completes, the step bar is clickable, and re-entry resumes at the
+  first genuinely missing piece. Nothing already stored is asked for twice —
+  `onboardingModel.ts` derives all of this from the server's own data, and is
+  unit-tested rather than trusted.
+- **Services may be free.** `priceRial: 0` was always valid server-side; the UI
+  now has an explicit «رایگان» affordance and hides the full-prepayment toggle
+  for a free service, where it cannot mean anything.
+- **Money is spelled out in Persian words** beneath every amount input
+  (`numberWords.ts`). Digits are where an extra zero hides — «۲۵۰۰۰۰۰» and
+  «۲۵۰۰۰۰» look nearly identical, and the difference is a 10× mispriced
+  service. Words give a second, structurally different reading of the same
+  number.
+
+### 0.3 Username is no longer set-once
+
+**Was:** settable exactly once, while the stored value still matched signup's
+placeholder.
+
+**Now:** changeable as often as the provider likes.
+
+The original rule protected a real thing — `vaghty.com/{username}` is what goes
+in an Instagram bio, so a rename breaks every link already shared and frees the
+old name for someone else to claim. But it protected it at an unacceptable
+price: a provider who typoed their own shop name on day one had no way back,
+and hand-editing a unique column in support is a worse answer than allowing the
+change. The UI now states the consequence plainly in a destructive confirm
+dialog instead of preventing the action.
+
+**Open decision #5:** if link rot bites in practice, the fix is a redirect table
+of retired usernames — not a return to set-once. Not built; not needed until
+there are shared links worth preserving.
+
+### 0.4 An ambient animated backdrop is added, against §1's motion rule
+
+**Was:** §1 sets this surface's motion budget at "near-zero; 120–180ms,
+functional only," on the grounds that the same person opens this app thousands
+of times.
+
+**Now:** an always-on field of 16 trade glyphs fades in and out behind the whole
+app, ported from the clients booking SPA.
+
+By §1's standard this is not functional motion, and that standard is not wrong —
+it is a good rule about a real failure mode. The founder requested the feature
+anyway. **Accepted, with two constraints that keep §1's reasoning intact:**
+
+1. **Calibrated down, not copied.** 36 slots at 34–80px against the clients
+   app's 38 at 26–72px, 14–20s cycles against 8–10s, peak opacity 0.07–0.12
+   against 0.10–0.20, ±15° rotation against ±40°, ±4% scale against ±20%. The
+   long cycles are what carry the constraint: the respawn rate is ~2.1/s
+   against the clients app's ~4.2/s even at a comparable slot count. The target
+   is grain a step above `--color-hair`, not line art. `ambientField.test.ts`
+   pins the opacity band specifically, because "make it more visible" is the
+   recurring request and it is the one change that would put strokes into
+   competition with money figures.
+
+   Tuned once on the founder's eye after the first pass (2026-07-19): the
+   original 18 slots / 44–100px / 0.045–0.08 read too sparse and too faint on a
+   real screen. Doubling the count while shrinking the glyphs keeps the field
+   busy without any one mark becoming a readable object.
+2. ~~**Geometrically excluded from every glass surface on the authenticated
+   shell.**~~ **Reversed by §0.5** — the exclusion is gone and the field is
+   full-bleed. The reasoning below is preserved because the cost it describes
+   is real and was knowingly accepted, not disproved:
+
+   > §0.1 caps `backdrop-filter` at two stacked layers because nested blur
+   > destroys scroll on mid-range Android. A fixed animated layer *under* glass
+   > is worse than nesting: blur is expensive to invalidate rather than to
+   > hold, and content scrolling behind the topbar only invalidates it while
+   > the user scrolls, whereas this invalidates it continuously on an idle
+   > screen.
+
+Landing and login are full-bleed instead: `LandingPage` already exempts itself
+from §1 in its own doc comment, and `LoginPage` has no glass at all. The
+backdrop suppresses its own wash on the landing page, which paints a stronger
+one.
+
+**No opt-out toggle** (founder call). `prefers-reduced-motion` and
+`prefers-reduced-transparency` are still honored at the CSS level — see the
+override at the end of `theme.css`, which exists because this app's reduced-
+motion kill-switch uses `animation-duration: 0.01ms` rather than
+`animation: none`, and combined with `animation-fill-mode: both` that would have
+parked every glyph on its `opacity: 0` keyframe and blanked the field entirely.
+
+**Load-bearing implementation detail:** the glyphs are inner-SVG *fragments*,
+not components. Swapping a component would make React replace the `<svg>`
+element carrying the running animation, restarting it mid-cycle as a visible
+pop. See the doc comment in `brandGlyphs.tsx`.
+
+### 0.5 The glyph field shows through cards and glass — the exclusion is dropped
+
+**Was:** the field was inset clear of every `.vg-glass` rect, and the content
+tier (`.vg-panel` / `.vg-card`) was opaque. Glyphs were visible only in the page
+gutters.
+
+**Now:** the field is full-bleed on every surface, and the content tier is
+translucent. Glyphs drift *through* the sidebar, top bar, tab bar and cards.
+
+The founder's read is that a Liquid Glass surface whose glass shows nothing
+behind it is not Liquid Glass — it is a gradient. That is correct, and §0.4's
+exclusion had quietly made the material decorative.
+
+**What this costs, stated plainly.** The chrome's `backdrop-filter` now
+re-samples a moving layer continuously, on an idle screen, on three elements
+(sidebar, top bar, tab bar) plus any open sheet. That is exactly the cost §0.4
+constraint 2 was written to avoid, and it was not avoided — it was accepted.
+The bound is that it is **three elements, not three hundred**: what §0.1 was
+really protecting against is `backdrop-filter` on a repeating row, and that
+remains banned.
+
+**What was kept off the table.** The content tier is translucent via a plain
+alpha fill (`--color-surface-veil`), with **no** `backdrop-filter`. Alpha
+compositing is effectively free; a blur per row is not. This is the entire
+reason "visible under cards" is affordable at all, and it is the line not to
+cross — a future change that adds `backdrop-filter: blur()` to `.vg-panel`
+would look almost identical on a desktop and destroy scrolling on the hardware
+this market runs. §0.1 is amended accordingly.
+
+**Legibility.** Verified rather than assumed — four new rows in §3.2 measure
+text on a card with a peak-alpha glyph directly beneath it. Worst pair is
+light-mode soft text at 5.35:1, down from 5.68:1. Still AA. Those numbers are
+what pin `--color-surface-veil` at 0.72/0.76 and the glyph band at 0.07–0.12;
+changing either without re-deriving them is how this becomes an accessibility
+regression.
+
+**Reduced transparency** now collapses the veil to opaque *and* hides the field
+entirely — with every surface opaque the glyphs would only survive in the page
+gutters, which reads as debris rather than texture.
+
+**One non-obvious trap:** `.vg-glyph-field` must never carry `contain: paint`
+(it originally did). `contain: paint` forms a Backdrop Root in some engines,
+which would stop the glass sampling the field and make the whole effect vanish
+rather than degrade. The element is `fixed` + `overflow: hidden`, so
+containment bought nothing here anyway.
+
+---
 
 **Bugs the phase gates caught, recorded so they are not reintroduced:**
 
@@ -728,6 +949,16 @@ Month view is blocked on B6, not deferred by preference.
   `anonymous` from an effect when no tokens existed — a cascading render and a
   spinner flash on every cold load for a signed-out provider. The initial state
   is now derived from storage at `useState` time.
+- **The landing page's ambient wash had never rendered.** `AppShell`,
+  `LandingPage` and `LoginPage` each rooted at a div carrying
+  `bg-(--color-bg)`, and a `fixed … -z-10` child of an opaque-background
+  element is painted over: negative-z descendants paint at step 3 of the
+  stacking order, in-flow block backgrounds at step 4. The wash had been dead
+  since it shipped, and it would have silently killed the Phase A backdrop the
+  same way. All three roots dropped the class — `body` already paints
+  `--color-bg`, which is exactly why the equivalent layer works in `clients/`,
+  whose `Layout.tsx` root carries no background. **Rule: do not put a
+  background on a page root.**
 
 ---
 

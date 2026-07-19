@@ -10,31 +10,22 @@ import { useAgenda } from '@/features/calendar/useAgenda';
 import { occupiesSlot } from '@/features/calendar/calendarMath';
 import { useSession } from '@/auth/session';
 import { usePolling } from '@/lib/usePolling';
+import { usePlatformConfig } from '@/lib/usePlatformConfig';
+import { PaymentsDisabledNotice } from '@/components/PaymentsDisabledNotice';
 import { useNow } from '@/lib/useNow';
 import { formatCount, formatToman } from '@/lib/format';
 import { strings } from '@/lib/strings';
 import { jalaliDayLabel, tehranTimeLabel, todayInTehran } from '@/lib/time';
 import { CLIENTS_BASE_URL } from '@/lib/env';
-import type { ProviderReservation, ReservationStatus } from '@/api/types';
-
-const STATUS_TONE: Record<
-  ReservationStatus,
-  'success' | 'held' | 'reserved' | 'neutral' | 'accent'
-> = {
-  held: 'held',
-  confirmed: 'accent',
-  completed: 'success',
-  no_show_client: 'reserved',
-  no_show_provider: 'reserved',
-  cancelled_client: 'neutral',
-  cancelled_provider: 'neutral',
-};
+import { STATUS_TONE } from '@/features/bookings/statusTone';
+import type { ProviderReservation } from '@/api/types';
 
 export function HomePage() {
   const { provider } = useSession();
   const today = todayInTehran();
   const agenda = useAgenda(today, today);
   usePolling(agenda.refetch, 30_000);
+  const { paymentsEnabled } = usePlatformConfig();
 
   const reservations = (agenda.data?.reservations ?? [])
     .slice()
@@ -62,6 +53,8 @@ export function HomePage() {
           {jalaliDayLabel(today)}
         </p>
       </header>
+
+      {!paymentsEnabled && <PaymentsDisabledNotice compact />}
 
       <div className="grid gap-3 sm:grid-cols-3">
         <StatTile

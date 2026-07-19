@@ -27,12 +27,30 @@ component libraries, icon libraries, charting libraries.
   into a service price.
 - Never derive a weekday with `getUTCDay()` on a Tehran day-start instant — it is off
   by one. Use `tehranWeekday()` in `lib/time.ts`.
-- Glass (`.vg-glass`) is **chrome only** — sidebar, topbar, sheets, popovers, KPI
-  tiles. Repeating rows use `.vg-panel` (opaque). See roadmap §0.1.
+- **`backdrop-filter` is chrome only** — sidebar, topbar, sheets, popovers, KPI
+  tiles, via `.vg-glass`. Repeating rows use `.vg-panel`, which is translucent
+  (`--color-surface-veil`) but carries **no blur**. Alpha is free; a blur per
+  row is what kills scroll on mid-range Android. Never add `backdrop-filter` to
+  `.vg-panel` or `.vg-card`. See roadmap §0.1 as amended by §0.5.
+- `.vg-glyph-field` must never carry `contain: paint` — it forms a Backdrop
+  Root in some engines and the glass would stop sampling the ambient field,
+  making the effect vanish rather than degrade. See roadmap §0.5.
 - `#00b4d8` is banned as light-mode text (2.49:1). Fill and stroke only.
 - Status is never communicated by color alone.
+- Onboarding must never be a gate. Every step is skippable and `RequireAuth`
+  checks authentication only — a redirect keyed on `profileComplete` makes the
+  wizard inescapable. See `docs/roadmap.md` §8b.
+- Money inputs always show the amount in Persian words (`numberWords.ts`); an
+  extra zero is invisible in digits alone.
 - Logical properties only: `ps-*`, `pe-*`, `text-start`.
 - Raw hex or px in a component is a bug — use semantic tokens or `.vg-*` recipes.
+- **Never put a background on a page root.** `body` already paints
+  `--color-bg`, and an opaque fill on a root div paints *over* every
+  `fixed -z-10` layer beneath it. This silently killed the landing page's
+  ambient wash for its whole life. See `docs/roadmap.md` §0.4.
+- Ambient glyphs are inner-SVG **fragments, not components** — swapping a
+  component restarts the running CSS animation as a visible pop. See the doc
+  comment in `components/brandGlyphs.tsx`.
 
 ## Local dev
 
@@ -51,10 +69,21 @@ share `localhost` and would otherwise overwrite each other's session.
 ## Status
 
 Built: scaffold + tokens, primitives, API/session/shell, OTP login, landing page,
-onboarding, home, calendar (day + week), services, schedule.
+onboarding (skippable + resumable), home, calendar (day + week), services,
+schedule, settings (incl. sign-out and username change).
 
-Pending: bookings detail (5), stats (7), clients CRM (8), earnings (9),
-profile/settings (10), polish (11), and the calendar month view. Routes for unbuilt
+Also built: free-vs-paid booking gating (payments are off until a gateway
+lands), and calendar sync — an ICS subscription feed plus provider SMS
+reminders. See `docs/roadmap.md` §8a for why those are two separate mechanisms.
+
+Also built: the ambient glyph backdrop on all three surfaces (dashboard,
+landing, login) — 16 trade glyphs, pure CSS lifecycle, inset clear of the glass
+chrome on the authenticated shell. It deliberately contradicts §1's motion rule;
+`docs/roadmap.md` §0.4 records why and the constraints attached.
+
+Pending: stats (7), clients CRM (8), earnings (9), public-profile editor (10),
+polish (11), and the calendar month view. **Full prioritised queue with
+blockers: `docs/backlog.md`.** Routes for unbuilt
 phases render a `Placeholder` naming their phase. See `docs/roadmap.md` §8b.
 
 Backend extensions B1–B11 (`docs/roadmap.md` §4) are specified but **not yet

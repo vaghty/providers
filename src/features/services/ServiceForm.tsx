@@ -3,7 +3,7 @@ import { Button } from '@/components/Button';
 import { Input, Toggle } from '@/components/Field';
 import { MoneyInput } from '@/components/MoneyInput';
 import { Sheet } from '@/components/Sheet';
-import { faDigits } from '@/lib/format';
+import { faDigits, tomanValue } from '@/lib/format';
 import type { CreateServicePayload, Service } from '@/api/types';
 
 /** Backend bounds from CreateServiceDto — mirrored here so the provider is
@@ -11,11 +11,16 @@ import type { CreateServicePayload, Service } from '@/api/types';
 const MIN_DURATION = 5;
 const MAX_DURATION = 480;
 const DURATION_PRESETS = [15, 20, 30, 45, 60, 90, 120];
+/** Rial. Common Tehran barber price points, as one-tap shortcuts. */
+const PRICE_PRESETS = [1_000_000, 2_000_000, 3_000_000, 5_000_000];
 
 export interface ServiceFormProps {
   open: boolean;
   /** Null means "create". */
   service: Service | null;
+  /** Seed values for a new service — used by the onboarding templates so a
+   *  tapped suggestion arrives with its name and duration already filled. */
+  prefill?: { name?: string; durationMin?: number };
   saving: boolean;
   onSubmit: (payload: CreateServicePayload) => void;
   onClose: () => void;
@@ -24,17 +29,22 @@ export interface ServiceFormProps {
 export function ServiceForm({
   open,
   service,
+  prefill,
   saving,
   onSubmit,
   onClose,
 }: ServiceFormProps) {
-  const [name, setName] = useState(service?.name ?? '');
-  const [durationMin, setDurationMin] = useState(service?.durationMin ?? 30);
+  const [name, setName] = useState(service?.name ?? prefill?.name ?? '');
+  const [durationMin, setDurationMin] = useState(
+    service?.durationMin ?? prefill?.durationMin ?? 30,
+  );
   const [priceRial, setPriceRial] = useState<number | null>(
     service?.priceRial ?? null,
   );
   const [isFullPrice, setIsFullPrice] = useState(service?.isFullPrice ?? true);
   const [touched, setTouched] = useState(false);
+
+  const isFree = priceRial === 0;
 
   // Remount on a different service resets the fields — cheaper and less
   // error-prone than syncing props into state with an effect.
@@ -118,26 +128,62 @@ export function ServiceForm({
           />
         </div>
 
-        <MoneyInput
-          label="قیمت"
-          valueRial={priceRial}
-          onChange={setPriceRial}
-          error={priceError}
-          required
-        />
-
-        <div className="vg-panel p-3.5">
-          <Toggle
-            label="پرداخت کامل هنگام رزرو"
-            hint={
-              isFullPrice
-                ? 'مشتری کل مبلغ خدمت را همان موقع پرداخت می‌کند.'
-                : 'مشتری فقط بیعانه می‌پردازد و باقی مبلغ را حضوری تسویه می‌کند.'
-            }
-            checked={isFullPrice}
-            onChange={setIsFullPrice}
+        <div className="flex flex-col gap-2">
+          <MoneyInput
+            label="قیمت"
+            valueRial={priceRial}
+            onChange={setPriceRial}
+            error={priceError}
+            hint="برای خدمت رایگان، صفر وارد کنید."
+            required
           />
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              aria-pressed={priceRial === 0}
+              onClick={() => setPriceRial(0)}
+              className="rounded-full border border-(--color-border) px-3 py-1 text-xs transition-colors duration-(--duration-fast) aria-pressed:border-transparent aria-pressed:bg-(--color-accent) aria-pressed:text-(--color-accent-ink)"
+            >
+              رایگان
+            </button>
+            {PRICE_PRESETS.map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                aria-pressed={priceRial === preset}
+                onClick={() => setPriceRial(preset)}
+                className="vg-num rounded-full border border-(--color-border) px-3 py-1 text-xs transition-colors duration-(--duration-fast) aria-pressed:border-transparent aria-pressed:bg-(--color-accent) aria-pressed:text-(--color-accent-ink)"
+              >
+                {tomanValue(preset)}
+              </button>
+            ))}
+          </div>
         </div>
+
+        {/* A free service has nothing to prepay, so the full-price switch has
+            no meaning — hiding it is clearer than showing a control that
+            cannot change anything. */}
+        {!isFree && (
+          <div className="vg-panel p-3.5">
+            <Toggle
+              label="پرداخت کامل هنگام رزرو"
+              hint={
+                isFullPrice
+                  ? 'مشتری کل مبلغ خدمت را همان موقع پرداخت می‌کند.'
+                  : 'مشتری فقط بیعانه می‌پردازد و باقی مبلغ را حضوری تسویه می‌کند.'
+              }
+              checked={isFullPrice}
+              onChange={setIsFullPrice}
+            />
+          </div>
+        )}
+
+        {isFree && (
+          <p className="rounded-(--radius-md) bg-(--color-accent-wash) px-3.5 py-3 text-xs text-(--color-text-soft)">
+            این خدمت رایگان است. مشتری بابت خود خدمت چیزی پرداخت نمی‌کند، اما
+            برای رزرو نوبت همچنان کارمزد وقتی را می‌پردازد.
+          </p>
+        )}
 
         {service && (
           <p className="text-xs text-(--color-text-soft)">

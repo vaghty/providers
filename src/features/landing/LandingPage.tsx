@@ -48,7 +48,10 @@ export function LandingPage() {
   const { theme } = useTheme();
 
   return (
-    <div className="min-h-dvh bg-(--color-bg)">
+    // No background here: `body` already paints --color-bg, and an opaque fill
+    // on this root paints over every `fixed -z-10` layer beneath it — which is
+    // why the ambient wash below had never actually rendered.
+    <div className="min-h-dvh">
       {/* Ambient wash — pure CSS, no canvas, no RAF loop. */}
       <div
         aria-hidden="true"

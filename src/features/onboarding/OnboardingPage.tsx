@@ -3,6 +3,7 @@ import { useLocation } from 'wouter';
 import { Button } from '@/components/Button';
 import { Input, Select, Textarea } from '@/components/Field';
 import { Spinner } from '@/components/Spinner';
+import { ErrorState } from '@/components/States';
 import { useToast } from '@/components/Toast';
 import { CheckIcon, CopyIcon, PlusIcon } from '@/components/icons';
 import { ServiceForm } from '@/features/services/ServiceForm';
@@ -10,13 +11,25 @@ import { WeeklyHoursEditor } from '@/features/schedule/WeeklyHoursEditor';
 import {
   DEFAULT_RANGE,
   emptyWeek,
+  fromApi,
   toPayload,
   weekHasErrors,
   type WeekDraft,
 } from '@/features/schedule/weekModel';
 import {
+  STEP_LABEL,
+  STEP_ORDER,
+  firstIncompleteStep,
+  isStepComplete,
+  nextStep,
+  type OnboardingInput,
+  type StepId,
+} from '@/features/onboarding/onboardingModel';
+import { markSetupSeen } from '@/features/onboarding/setupState';
+import {
   checkUsername,
   createService,
+  getWorkingHours,
   listServices,
   putWorkingHours,
   setUsername,
@@ -31,11 +44,9 @@ import type { CreateServicePayload, ProviderCategory, Service } from '@/api/type
 
 const USERNAME_PATTERN = /^[a-z0-9_]{3,30}$/;
 
-const STEPS = ['شما', 'نشانی', 'خدمات', 'ساعات', 'آماده'] as const;
-
 /** Starter services per category — pulled forward from the V2 idea in
  *  docs/roadmap-v2-marketplace.md because it costs one constant and removes a
- *  blank-form dead end at the exact moment a provider is least invested. */
+ *  blank-form dead end at the moment a provider is least invested. */
 const TEMPLATES: Record<ProviderCategory, { name: string; durationMin: number }[]> =
   {
     barber: [
@@ -64,24 +75,108 @@ function defaultWeek(): WeekDraft {
   return draft;
 }
 
+/**
+ * Loads what the server already knows, then hands off to the wizard.
+ *
+ * Onboarding is a normal route, not a trap: every step can be skipped, work is
+ * saved as each step completes, and returning resumes at the first thing still
+ * missing. Nothing already stored is asked for twice.
+ */
 export function OnboardingPage() {
-  const { provider, reloadProvider } = useSession();
+  const { provider } = useSession();
+  const services = useFetch<Service[]>((signal) => listServices(signal));
+  const hours = useFetch((signal) => getWorkingHours(signal));
+
+  if (!provider || services.loading || hours.loading) {
+    return (
+      <div className="grid min-h-[50dvh] place-items-center">
+        <Spinner size={2} />
+      </div>
+    );
+  }
+
+  if (services.error ?? hours.error) {
+    return (
+      <div className="vg-panel">
+        <ErrorState
+          title="بارگذاری نشد"
+          description={services.error ?? hours.error ?? undefined}
+          onRetry={() => {
+            services.refetch();
+            hours.refetch();
+          }}
+        />
+      </div>
+    );
+  }
+
+  const input: OnboardingInput = {
+    provider,
+    services: services.data ?? [],
+    workingHours: hours.data ?? [],
+  };
+
+  return (
+    <Wizard
+      // Remount when the resume point changes, so each step's local form state
+      // is initialised from fresh server data rather than synced by an effect.
+      key={firstIncompleteStep(input)}
+      input={input}
+      onServicesChanged={services.refetch}
+      onHoursChanged={hours.refetch}
+    />
+  );
+}
+
+function Wizard({
+  input,
+  onServicesChanged,
+  onHoursChanged,
+}: {
+  input: OnboardingInput;
+  onServicesChanged: () => void;
+  onHoursChanged: () => void;
+}) {
+  const { provider } = input;
+  const { reloadProvider } = useSession();
   const toast = useToast();
   const [, navigate] = useLocation();
 
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState<StepId>(() => firstIncompleteStep(input));
   const [busy, setBusy] = useState(false);
 
-  const [displayName, setDisplayName] = useState(provider?.displayName ?? '');
+  // Prefilled from what is already stored — a provider who skipped ahead and
+  // came back sees their own answers, not an empty form.
+  const [displayName, setDisplayName] = useState(provider.displayName ?? '');
   const [category, setCategory] = useState<ProviderCategory>(
-    provider?.category ?? 'barber',
+    provider.category ?? 'barber',
   );
-  const [bio, setBio] = useState(provider?.bio ?? '');
-  const [address, setAddress] = useState(provider?.address ?? '');
-  const [week, setWeek] = useState<WeekDraft>(defaultWeek());
+  const [bio, setBio] = useState(provider.bio ?? '');
+  const [address, setAddress] = useState(provider.address ?? '');
+  const [week, setWeek] = useState<WeekDraft>(() =>
+    input.workingHours.some((day) => day.ranges.length > 0)
+      ? fromApi(input.workingHours)
+      : defaultWeek(),
+  );
 
   function fail(cause: unknown) {
     toast.show(describeError(cause), 'error');
+  }
+
+  function goNext(from: StepId) {
+    const next = nextStep(from);
+    if (next) {
+      setStep(next);
+      return;
+    }
+    finish();
+  }
+
+  function finish() {
+    // Records that the provider has been through setup, so the first-run
+    // redirect never fires again even if they left things incomplete.
+    markSetupSeen();
+    navigate('/', { replace: true });
   }
 
   async function saveIdentity() {
@@ -89,7 +184,7 @@ export function OnboardingPage() {
     try {
       await updateMe({ displayName: displayName.trim(), category });
       await reloadProvider();
-      setStep(1);
+      goNext('identity');
     } catch (cause) {
       fail(cause);
     } finally {
@@ -102,7 +197,8 @@ export function OnboardingPage() {
     try {
       await putWorkingHours(toPayload(week));
       await reloadProvider();
-      setStep(4);
+      onHoursChanged();
+      goNext('hours');
     } catch (cause) {
       fail(cause);
     } finally {
@@ -110,17 +206,15 @@ export function OnboardingPage() {
     }
   }
 
-  async function finish() {
+  async function saveProfile() {
     setBusy(true);
     try {
-      if (bio.trim() || address.trim()) {
-        await updateMe({
-          bio: bio.trim() || undefined,
-          address: address.trim() || undefined,
-        });
-      }
+      await updateMe({
+        bio: bio.trim() || undefined,
+        address: address.trim() || undefined,
+      });
       await reloadProvider();
-      navigate('/', { replace: true });
+      finish();
     } catch (cause) {
       fail(cause);
     } finally {
@@ -130,32 +224,13 @@ export function OnboardingPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-5">
-      <ol className="flex items-center gap-1.5" aria-label="مراحل راه‌اندازی">
-        {STEPS.map((label, index) => (
-          <li key={label} className="flex flex-1 flex-col gap-1.5">
-            <span
-              aria-current={index === step ? 'step' : undefined}
-              className="h-1 rounded-full transition-colors duration-(--duration-base)"
-              style={{
-                background:
-                  index <= step
-                    ? 'var(--color-accent)'
-                    : 'var(--color-inactive-bg)',
-              }}
-            />
-            <span
-              className={`text-[0.6875rem] ${index === step ? 'font-bold text-(--color-accent)' : 'text-(--color-text-faint)'}`}
-            >
-              {label}
-            </span>
-          </li>
-        ))}
-      </ol>
+      <StepBar current={step} input={input} onJump={setStep} />
 
-      {step === 0 && (
+      {step === 'identity' && (
         <StepCard
           title="با چه نامی شناخته می‌شوید؟"
           body="این نام بالای صفحه عمومی شما نمایش داده می‌شود."
+          onSkip={() => goNext('identity')}
         >
           <Input
             label="نام نمایشی"
@@ -183,31 +258,36 @@ export function OnboardingPage() {
             disabled={displayName.trim() === ''}
             onClick={() => void saveIdentity()}
           >
-            ادامه
+            ذخیره و ادامه
           </Button>
         </StepCard>
       )}
 
-      {step === 1 && (
+      {step === 'username' && (
         <UsernameStep
-          currentUsername={provider?.username ?? ''}
-          onDone={() => setStep(2)}
+          provider={provider}
+          onDone={() => goNext('username')}
+          onSkip={() => goNext('username')}
           onError={fail}
         />
       )}
 
-      {step === 2 && (
+      {step === 'services' && (
         <ServicesStep
           category={category}
-          onDone={() => setStep(3)}
+          services={input.services}
+          onChanged={onServicesChanged}
+          onDone={() => goNext('services')}
+          onSkip={() => goNext('services')}
           onError={fail}
         />
       )}
 
-      {step === 3 && (
+      {step === 'hours' && (
         <StepCard
           title="چه ساعت‌هایی کار می‌کنید؟"
           body="مشتری فقط در این بازه‌ها می‌تواند نوبت بگیرد. بعداً هم قابل تغییر است."
+          onSkip={() => goNext('hours')}
         >
           <WeeklyHoursEditor draft={week} onChange={setWeek} />
           <Button
@@ -217,17 +297,21 @@ export function OnboardingPage() {
             disabled={weekHasErrors(week)}
             onClick={() => void saveHours()}
           >
-            ادامه
+            ذخیره و ادامه
           </Button>
         </StepCard>
       )}
 
-      {step === 4 && (
+      {step === 'profile' && (
         <StepCard
-          title="آماده‌اید"
-          body="این لینک شماست. آن را در بیوی اینستاگرام یا واتساپ بگذارید تا مشتری‌ها نوبت بگیرند."
+          title="چند نکته آخر"
+          body="این‌ها اختیاری‌اند و هر وقت خواستید می‌توانید کاملشان کنید."
+          onSkip={finish}
+          skipLabel="بعداً — رفتن به پنل"
         >
-          <PublicLink username={provider?.username ?? ''} />
+          {!isStepComplete('username', input) ? null : (
+            <PublicLink username={provider.username} />
+          )}
           <Textarea
             label="درباره من"
             placeholder="چند خط درباره کارتان…"
@@ -244,8 +328,13 @@ export function OnboardingPage() {
             maxLength={255}
             hint="اختیاری"
           />
-          <Button block size="lg" loading={busy} onClick={() => void finish()}>
-            ورود به پنل
+          <Button
+            block
+            size="lg"
+            loading={busy}
+            onClick={() => void saveProfile()}
+          >
+            ذخیره و ورود به پنل
           </Button>
         </StepCard>
       )}
@@ -253,20 +342,80 @@ export function OnboardingPage() {
   );
 }
 
+function StepBar({
+  current,
+  input,
+  onJump,
+}: {
+  current: StepId;
+  input: OnboardingInput;
+  onJump: (step: StepId) => void;
+}) {
+  return (
+    <ol className="flex items-center gap-1.5" aria-label="مراحل راه‌اندازی">
+      {STEP_ORDER.map((step) => {
+        const done = isStepComplete(step, input);
+        const active = step === current;
+        return (
+          <li key={step} className="flex flex-1 flex-col gap-1.5">
+            {/* Every step is reachable at any time — the wizard is a guide,
+                not a gate. */}
+            <button
+              type="button"
+              onClick={() => onJump(step)}
+              aria-current={active ? 'step' : undefined}
+              aria-label={`${STEP_LABEL[step]}${done ? ' (انجام‌شده)' : ''}`}
+              className="h-1 rounded-full transition-colors duration-(--duration-base)"
+              style={{
+                background: done
+                  ? 'var(--color-success)'
+                  : active
+                    ? 'var(--color-accent)'
+                    : 'var(--color-inactive-bg)',
+              }}
+            />
+            <span
+              className={`flex items-center gap-1 text-[0.6875rem] ${active ? 'font-bold text-(--color-accent)' : 'text-(--color-text-faint)'}`}
+            >
+              {done && (
+                <span className="text-(--color-success)">
+                  <CheckIcon width="0.8em" height="0.8em" />
+                </span>
+              )}
+              {STEP_LABEL[step]}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 function StepCard({
   title,
   body,
   children,
+  onSkip,
+  skipLabel = 'بعداً',
 }: {
   title: string;
   body: string;
   children: React.ReactNode;
+  onSkip?: () => void;
+  skipLabel?: string;
 }) {
   return (
     <div className="vg-glass rounded-(--radius-lg) p-5 sm:p-6">
       <h1 className="text-xl">{title}</h1>
       <p className="mt-1.5 text-sm text-(--color-text-soft)">{body}</p>
       <div className="mt-5 flex flex-col gap-4">{children}</div>
+      {onSkip && (
+        <div className="mt-3 text-center">
+          <Button variant="ghost" size="sm" onClick={onSkip}>
+            {skipLabel}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
@@ -298,12 +447,14 @@ function PublicLink({ username }: { username: string }) {
 }
 
 function UsernameStep({
-  currentUsername,
+  provider,
   onDone,
+  onSkip,
   onError,
 }: {
-  currentUsername: string;
+  provider: OnboardingInput['provider'];
   onDone: () => void;
+  onSkip: () => void;
   onError: (cause: unknown) => void;
 }) {
   const { reloadProvider } = useSession();
@@ -346,6 +497,7 @@ function UsernameStep({
     <StepCard
       title="نشانی صفحه‌تان را انتخاب کنید"
       body="این همان لینکی است که به مشتری می‌دهید."
+      onSkip={onSkip}
     >
       <Input
         label="نام کاربری"
@@ -359,7 +511,6 @@ function UsernameStep({
         placeholder="reza"
         maxLength={30}
         autoFocus
-        required
         error={
           value !== '' && !formatValid
             ? 'فقط حروف انگلیسی کوچک، عدد و زیرخط — بین ۳ تا ۳۰ نویسه.'
@@ -368,7 +519,7 @@ function UsernameStep({
               : undefined
         }
         hint={
-          formatValid ? `vaghty.com/${value}` : `فعلاً: ${currentUsername}`
+          formatValid ? `vaghty.com/${value}` : `فعلاً: ${provider.username}`
         }
         suffix={
           availability === 'checking' ? (
@@ -381,14 +532,13 @@ function UsernameStep({
         }
       />
 
-      {/* The heaviest warning in the app: this is the one irreversible
-          decision a provider makes, and the backend enforces it. */}
-      <div className="rounded-(--radius-md) border border-(--color-held) bg-(--color-held-bg) px-3.5 py-3">
-        <p className="text-sm font-bold text-(--color-held)">
-          این انتخاب قابل تغییر نیست
-        </p>
-        <p className="mt-1 text-xs text-(--color-text-soft)">
-          پس از ثبت، نام کاربری شما دیگر عوض نمی‌شود. با دقت انتخاب کنید.
+      {/* Changeable later, but not free of consequence — the old link stops
+          working the moment it changes, and providers put that link in an
+          Instagram bio. */}
+      <div className="rounded-(--radius-md) bg-(--color-accent-wash) px-3.5 py-3">
+        <p className="text-xs text-(--color-text-soft)">
+          این نشانی بعداً از تنظیمات قابل تغییر است، اما با هر تغییر، لینک قبلی
+          دیگر کار نمی‌کند و ممکن است شخص دیگری آن را بگیرد.
         </p>
       </div>
 
@@ -399,7 +549,7 @@ function UsernameStep({
         disabled={!formatValid || availability === 'taken'}
         onClick={() => void claim()}
       >
-        ثبت نهایی نام کاربری
+        ذخیره و ادامه
       </Button>
     </StepCard>
   );
@@ -407,26 +557,33 @@ function UsernameStep({
 
 function ServicesStep({
   category,
+  services,
+  onChanged,
   onDone,
+  onSkip,
   onError,
 }: {
   category: ProviderCategory;
+  services: Service[];
+  onChanged: () => void;
   onDone: () => void;
+  onSkip: () => void;
   onError: (cause: unknown) => void;
 }) {
-  const state = useFetch<Service[]>((signal) => listServices(signal));
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<{ name?: string; durationMin?: number } | null>(
+    null,
+  );
   const [saving, setSaving] = useState(false);
 
-  const services = (state.data ?? []).filter((s) => s.active);
+  const active = services.filter((service) => service.active);
   const templates = TEMPLATES[category];
 
   async function add(payload: CreateServicePayload) {
     setSaving(true);
     try {
       await createService(payload);
-      setAdding(false);
-      state.refetch();
+      setAdding(null);
+      onChanged();
     } catch (cause) {
       onError(cause);
     } finally {
@@ -437,11 +594,12 @@ function ServicesStep({
   return (
     <StepCard
       title="چه خدماتی ارائه می‌دهید؟"
-      body="حداقل یک خدمت لازم است تا مشتری بتواند نوبت بگیرد."
+      body="تا وقتی حداقل یک خدمت نداشته باشید، مشتری نمی‌تواند نوبت بگیرد."
+      onSkip={onSkip}
     >
-      {services.length > 0 && (
+      {active.length > 0 && (
         <ul className="flex flex-col gap-2">
-          {services.map((service) => (
+          {active.map((service) => (
             <li
               key={service.id}
               className="flex items-center justify-between gap-3 rounded-(--radius-md) bg-(--color-surface-sunken) px-3 py-2.5"
@@ -449,14 +607,16 @@ function ServicesStep({
               <span className="text-sm font-bold">{service.name}</span>
               <span className="vg-num text-xs text-(--color-text-soft)">
                 {formatDuration(service.durationMin)} ·{' '}
-                {formatToman(service.priceRial)}
+                {service.priceRial === 0
+                  ? 'رایگان'
+                  : formatToman(service.priceRial)}
               </span>
             </li>
           ))}
         </ul>
       )}
 
-      {services.length === 0 && templates.length > 0 && (
+      {templates.length > 0 && (
         <div>
           <p className="mb-2 text-xs text-(--color-text-soft)">
             پیشنهاد سریع — روی هرکدام بزنید تا با قیمت خودتان اضافه شود:
@@ -466,7 +626,7 @@ function ServicesStep({
               <button
                 key={template.name}
                 type="button"
-                onClick={() => setAdding(true)}
+                onClick={() => setAdding(template)}
                 className="rounded-full border border-(--color-border) px-3 py-1.5 text-sm transition-colors duration-(--duration-fast) hover:border-(--color-accent) hover:text-(--color-accent)"
               >
                 {template.name}
@@ -480,17 +640,12 @@ function ServicesStep({
         variant="secondary"
         block
         icon={<PlusIcon />}
-        onClick={() => setAdding(true)}
+        onClick={() => setAdding({})}
       >
         افزودن خدمت
       </Button>
 
-      <Button
-        block
-        size="lg"
-        disabled={services.length === 0}
-        onClick={onDone}
-      >
+      <Button block size="lg" disabled={active.length === 0} onClick={onDone}>
         ادامه
       </Button>
 
@@ -498,9 +653,10 @@ function ServicesStep({
         <ServiceForm
           open
           service={null}
+          prefill={adding}
           saving={saving}
           onSubmit={(payload) => void add(payload)}
-          onClose={() => setAdding(false)}
+          onClose={() => setAdding(null)}
         />
       )}
     </StepCard>

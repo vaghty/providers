@@ -4,31 +4,24 @@ import { useSession } from '@/auth/session';
 import { Spinner } from '@/components/Spinner';
 
 /**
- * Gate for every authenticated route.
+ * Gate for every authenticated route. Authentication only.
  *
- * Also routes a provider whose `profileComplete` is false into onboarding —
- * an incomplete provider has no services and no working hours, so every other
- * screen would render an empty state that tells them nothing about what to do.
+ * It deliberately does *not* redirect on an incomplete profile. It used to,
+ * and that made onboarding a trap: every route bounced to the wizard, so a
+ * provider who skipped a step could never reach the pages that would have let
+ * them finish it. First-run routing now happens once at the root (see
+ * `RootRoute`), and an incomplete profile is surfaced as a dismissible banner
+ * in the shell rather than as a redirect.
  */
 export function RequireAuth({ children }: { children: ReactNode }) {
-  const { status, provider } = useSession();
-  const [location, navigate] = useLocation();
-
-  const needsOnboarding =
-    status === 'authenticated' &&
-    provider !== null &&
-    !provider.profileComplete &&
-    location !== '/onboarding';
+  const { status } = useSession();
+  const [, navigate] = useLocation();
 
   useEffect(() => {
-    if (status === 'anonymous') {
-      navigate('/login', { replace: true });
-      return;
-    }
-    if (needsOnboarding) navigate('/onboarding', { replace: true });
-  }, [status, needsOnboarding, navigate]);
+    if (status === 'anonymous') navigate('/login', { replace: true });
+  }, [status, navigate]);
 
-  if (status !== 'authenticated' || needsOnboarding) {
+  if (status !== 'authenticated') {
     return (
       <div className="grid min-h-dvh place-items-center">
         <Spinner size={2} label="در حال بارگذاری پنل" />

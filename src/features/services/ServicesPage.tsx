@@ -14,7 +14,9 @@ import {
   updateService,
 } from '@/api/providers';
 import { useFetch } from '@/lib/useFetch';
-import { describeError } from '@/lib/strings';
+import { usePlatformConfig } from '@/lib/usePlatformConfig';
+import { PaymentsDisabledNotice } from '@/components/PaymentsDisabledNotice';
+import { describeError, strings } from '@/lib/strings';
 import { formatDuration, formatToman } from '@/lib/format';
 import { useSession } from '@/auth/session';
 import type { CreateServicePayload, Service } from '@/api/types';
@@ -23,6 +25,7 @@ export function ServicesPage() {
   const toast = useToast();
   const { reloadProvider } = useSession();
   const state = useFetch<Service[]>((signal) => listServices(signal));
+  const { paymentsEnabled } = usePlatformConfig();
   const [editing, setEditing] = useState<Service | null>(null);
   const [creating, setCreating] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -83,6 +86,10 @@ export function ServicesPage() {
         </Button>
       </header>
 
+      {!paymentsEnabled && services.some((s) => s.active && s.priceRial > 0) && (
+        <PaymentsDisabledNotice />
+      )}
+
       {state.loading && services.length === 0 && (
         <div className="flex flex-col gap-2">
           {[0, 1, 2].map((i) => (
@@ -125,6 +132,7 @@ export function ServicesPage() {
             <ServiceRow
               key={service.id}
               service={service}
+              bookable={paymentsEnabled || service.priceRial === 0}
               onEdit={() => setEditing(service)}
               onDelete={() => setPendingDelete(service)}
             />
@@ -188,10 +196,15 @@ export function ServicesPage() {
 
 function ServiceRow({
   service,
+  bookable = true,
   onEdit,
   onDelete,
 }: {
   service: Service;
+  /** False while online payment is off and this service costs money — the
+   *  backend refuses the booking, so saying so here avoids a provider
+   *  concluding their page is broken. */
+  bookable?: boolean;
   onEdit: () => void;
   onDelete?: () => void;
 }) {
@@ -200,7 +213,15 @@ function ServiceRow({
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-bold">{service.name}</span>
-          {!service.isFullPrice && (
+          {service.priceRial === 0 && (
+            <StatusChip tone="success" bare>
+              {strings.payments.free}
+            </StatusChip>
+          )}
+          {!bookable && (
+            <StatusChip tone="held">{strings.payments.notBookable}</StatusChip>
+          )}
+          {service.priceRial > 0 && !service.isFullPrice && (
             <StatusChip tone="held" bare>
               بیعانه
             </StatusChip>
@@ -208,7 +229,10 @@ function ServiceRow({
           {!service.active && <StatusChip tone="neutral">غیرفعال</StatusChip>}
         </div>
         <p className="vg-num mt-1 text-sm text-(--color-text-soft)">
-          {formatDuration(service.durationMin)} · {formatToman(service.priceRial)}
+          {formatDuration(service.durationMin)} ·{' '}
+          {service.priceRial === 0
+            ? strings.payments.free
+            : formatToman(service.priceRial)}
         </p>
       </div>
       <Button

@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { faDigits, toLatinDigits, tomanToRial } from '@/lib/format';
+import { tomanInWords } from '@/lib/numberWords';
 
 /**
  * Faces the user in Toman, emits Rial to the API.
@@ -68,13 +69,34 @@ export function MoneyInput({
           disabled={disabled}
           required={required}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
+          aria-describedby={
+            [
+              valueRial !== null ? `${id}-words` : null,
+              error ? `${id}-error` : hint ? `${id}-hint` : null,
+            ]
+              .filter(Boolean)
+              .join(' ') || undefined
+          }
           className="vg-num h-10 w-full rounded-(--radius-md) border border-(--color-border) bg-(--color-surface) px-3 pe-16 text-end transition-colors duration-(--duration-fast) ease-(--ease) hover:border-(--color-accent)/40 disabled:cursor-not-allowed disabled:opacity-55 aria-invalid:border-(--color-danger)"
         />
         <span className="pointer-events-none absolute end-3 text-xs font-bold text-(--color-text-soft)">
           تومان
         </span>
       </div>
+      {/* The amount spelled out. Digits are where an extra zero hides —
+          «۲۵۰۰۰۰۰» and «۲۵۰۰۰۰» look almost identical, and the difference is
+          a 10× mispriced service. Words give a second, structurally different
+          reading of the same number. */}
+      {valueRial !== null && (
+        <p
+          id={`${id}-words`}
+          aria-live="polite"
+          className="text-xs font-bold text-(--color-accent)"
+        >
+          {tomanInWords(valueRial)}
+        </p>
+      )}
+
       {error ? (
         <p id={`${id}-error`} role="alert" className="text-xs text-(--color-danger)">
           {error}

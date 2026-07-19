@@ -12,6 +12,7 @@ import { useSession } from '@/auth/session';
 import { toggleTheme, useTheme } from '@/lib/theme';
 import { strings } from '@/lib/strings';
 import { MenuIcon, MoonIcon, SunIcon } from '@/components/icons';
+import { SetupBanner } from '@/components/layout/SetupBanner';
 
 function NavLink({ item, current }: { item: NavItem; current: string }) {
   const active = isActivePath(item.href, current);
@@ -72,7 +73,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { provider } = useSession();
 
   return (
-    <div className="min-h-dvh bg-(--color-bg)">
+    // No background here on purpose: `body` already paints --color-bg, and an
+    // opaque fill on this root would paint *over* any `fixed -z-10` layer —
+    // negative-z descendants paint before in-flow block backgrounds. That is
+    // what keeps AmbientBackdrop visible. See docs/roadmap.md §0.4.
+    <div className="min-h-dvh">
       {/* Sidebar — glass, because it is chrome and there is exactly one of it. */}
       <aside className="vg-glass fixed inset-y-0 end-0 z-30 hidden w-64 flex-col overflow-y-auto rounded-none border-y-0 border-e-0 p-3 lg:flex">
         <div className="flex items-center gap-2 px-3 py-3">
@@ -130,6 +135,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* pb-24 clears the bottom nav; lg:pe-64 clears the sidebar. */}
       <main className="mx-auto w-full max-w-6xl px-4 pt-4 pb-24 lg:pe-64 lg:pb-8">
+        <SetupBanner />
         {children}
       </main>
 

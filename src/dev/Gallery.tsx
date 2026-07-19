@@ -12,6 +12,10 @@ import { StatusChip } from '@/components/StatusChip';
 import { EmptyState, ErrorState } from '@/components/States';
 import { useToast } from '@/components/Toast';
 import { CalendarIcon, PlusIcon, ScissorsIcon } from '@/components/icons';
+import {
+  BRAND_GLYPH_LABELS,
+  BRAND_GLYPH_SHAPES,
+} from '@/components/brandGlyphs';
 
 /**
  * DEV-only surface at /dev/gallery. Its job is to make the token system
@@ -37,6 +41,7 @@ const SEMANTIC_GROUPS: { title: string; tokens: string[] }[] = [
       '--color-accent-hover',
       '--color-accent-bright',
       '--color-accent-wash',
+      '--color-glyph-soft',
     ],
   },
   {
@@ -184,6 +189,46 @@ export function Gallery() {
               </div>
             ))}
           </dl>
+        </Section>
+
+        {/* At the 7–12% alpha the live field uses, a malformed path is
+            invisible. This is the only place the glyphs can actually be
+            reviewed, which is why it ships with them. */}
+        <Section title="گلیف‌های محیطی">
+          <p className="mb-4 text-sm text-(--color-text-soft)">
+            شکل‌های پس‌زمینهٔ محیطی، با شفافیت کامل. در صفحهٔ واقعی این‌ها با
+            شفافیت حدود ۱۰٪ دیده می‌شوند.
+          </p>
+          <div className="grid grid-cols-4 gap-4 sm:grid-cols-8">
+            {BRAND_GLYPH_SHAPES.map((shape, index) => (
+              <div
+                key={BRAND_GLYPH_LABELS[index]}
+                className="flex flex-col items-center gap-1.5"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                  className={
+                    // Alternate the two tiers so both are reviewable in both
+                    // themes without a second grid.
+                    index % 2 === 0
+                      ? 'size-11 text-(--color-accent)'
+                      : 'size-11 text-(--color-glyph-soft)'
+                  }
+                >
+                  {shape}
+                </svg>
+                <span className="text-center text-[0.6875rem] text-(--color-text-faint)">
+                  {BRAND_GLYPH_LABELS[index]}
+                </span>
+              </div>
+            ))}
+          </div>
         </Section>
 
         <Section title="اسکلت بارگذاری">

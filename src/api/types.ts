@@ -7,6 +7,26 @@
  * providers/docs/roadmap.md §4 and do not exist on the current backend yet.
  */
 
+/**
+ * Platform capabilities, from GET /public/config. Read at runtime rather than
+ * hardcoded: "payments are off" is temporary, and a cached build that assumed
+ * it would keep telling providers their paid services are unbookable long
+ * after the gateway went live.
+ */
+export interface PlatformConfig {
+  paymentsEnabled: boolean;
+  bookingFeeRial: number;
+}
+
+/** Read-only iCalendar subscription feed for the provider's own bookings. */
+export interface CalendarFeed {
+  enabled: boolean;
+  url: string | null;
+  /** Tapping this on a phone opens the calendar app with a subscribe prompt,
+   *  rather than downloading a file the provider then has to find. */
+  webcalUrl: string | null;
+}
+
 export interface Paginated<T> {
   items: T[];
   total: number;

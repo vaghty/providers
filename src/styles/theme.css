@@ -68,6 +68,11 @@
   --color-bg: #f6f9fb;
   --color-bg-deep: #eaf1f6;
   --color-surface: #ffffff;
+  /* Content tier for .vg-panel / .vg-card. Translucent so the ambient glyph
+     field reads through, but with no backdrop-filter — see the recipe. Kept
+     separate from --color-surface so inputs, menus and sheet interiors, where
+     text density is highest, stay fully opaque. */
+  --color-surface-veil: rgba(255, 255, 255, 0.72);
   --color-surface-hover: rgba(0, 119, 182, 0.05);
   --color-surface-active: rgba(0, 119, 182, 0.09);
   --color-surface-sunken: #eaf1f6;
@@ -86,6 +91,11 @@
   --color-accent-ink: #ffffff;
   --color-accent-wash: rgba(0, 119, 182, 0.09);
   --color-accent-bright: #00b4d8; /* fill/stroke only — banned as text here */
+  /* Second tier for the ambient glyph field. Neutral, not a lighter blue: on
+     #f6f9fb visibility scales with darkness, so #48cae4 at these alphas
+     would simply vanish. Variation comes from value, not hue, so the brand still
+     reads as one blue. --vg-slate-400, already marked decorative-only. */
+  --color-glyph-soft: #7b91a3;
 
   --color-text: #03045e;
   --color-text-soft: #56697a;
@@ -151,6 +161,10 @@
   --color-bg: #05081a;
   --color-bg-deep: #030510;
   --color-surface: #0b1230;
+  /* Slightly heavier than light mode: dark's surface/bg separation is only a
+     few RGB steps to begin with, and a thinner veil would collapse the
+     hierarchy between a card and the page behind it. */
+  --color-surface-veil: rgba(11, 18, 48, 0.76);
   --color-surface-hover: rgba(0, 180, 216, 0.08);
   --color-surface-active: rgba(0, 180, 216, 0.14);
   --color-surface-sunken: #080d24;
@@ -168,6 +182,9 @@
   --color-accent-ink: #02132a;
   --color-accent-wash: rgba(0, 180, 216, 0.14);
   --color-accent-bright: #90e0ef;
+  /* Inverted on dark: a neutral grey disappears into #05081a, so the soft tier
+     goes paler and more saturated than the accent instead of duller. */
+  --color-glyph-soft: #90e0ef;
 
   --color-text: #caf0f8; /* 15.6:1 on --color-bg */
   --color-text-soft: #8fb0c4;
@@ -325,16 +342,28 @@
       var(--shadow-card);
   }
 
-  /* Opaque tier — everything that repeats. Rows, cards, tables, list items. */
+  /* Veil tier — everything that repeats. Rows, cards, tables, list items.
+   *
+   * Translucent, but deliberately WITHOUT `backdrop-filter`. That distinction
+   * is the whole reason this tier can be translucent at all: alpha compositing
+   * is effectively free and scales to hundreds of rows, whereas a blur per row
+   * is the exact cost §0.1 banned. The ambient glyph field reads through at
+   * roughly a quarter strength — present, never legible as an object.
+   *
+   * Text stays safe because the veil is heavy. Measured against a glyph at its
+   * peak alpha directly under the card: --color-text 17.75:1 → 16.74:1, and
+   * --color-text-soft 5.68:1 → 5.35:1, the worst pair on either theme and
+   * still clear of AA. Recorded in docs/roadmap.md §3.2 — re-derive those two
+   * numbers before lowering this alpha or raising the glyph band. */
   .vg-panel {
-    background: var(--color-surface);
+    background: var(--color-surface-veil);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-card);
   }
 
   .vg-card {
-    background: var(--color-surface);
+    background: var(--color-surface-veil);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-card);
@@ -369,6 +398,49 @@
     background-size: 400% 100%;
     animation: vg-shimmer 1.4s ease-in-out infinite;
     border-radius: var(--radius-sm);
+  }
+
+  /* ---- Ambient backdrop ----
+   * See components/AmbientBackdrop.tsx. Ornamental only; docs/roadmap.md §0.4
+   * records why an animated field exists on a surface whose motion budget is
+   * "near-zero", and the constraints that came with it. */
+  .vg-glyph-field {
+    /* Intentionally no `contain`. It used to carry `contain: layout paint`,
+       but `contain: paint` forms a Backdrop Root in some engines, and the
+       glass tier now depends on sampling this layer — a silent containment
+       change would make the whole effect vanish rather than degrade. The
+       element is `fixed` + `overflow: hidden`, so containment bought almost
+       nothing here anyway. */
+    isolation: auto;
+  }
+
+  /* Lifecycle is pure CSS so React never runs an animation loop. Three variants
+   * keep the fade legs at exactly 2.5s while the hold varies 7s / 9s / 11s,
+   * then each rests transparent for ~2s so the field breathes.
+   *
+   * Base opacity here is the animation's PEAK, not zero. That inversion is
+   * deliberate: under reduced motion the animation is removed entirely and this
+   * value is what remains, leaving a static scatter rather than a blank
+   * screen. */
+  .vg-glyph {
+    position: absolute;
+    opacity: var(--vg-o, 0.095);
+    transform: rotate(var(--vg-r, 0deg));
+    animation-iteration-count: infinite;
+    animation-timing-function: var(--ease);
+    animation-fill-mode: both;
+  }
+  .vg-glyph-a {
+    animation-name: vg-glyph-a;
+    animation-duration: 14s;
+  }
+  .vg-glyph-b {
+    animation-name: vg-glyph-b;
+    animation-duration: 17s;
+  }
+  .vg-glyph-c {
+    animation-name: vg-glyph-c;
+    animation-duration: 20s;
   }
 }
 
@@ -407,6 +479,83 @@
   }
 }
 
+/* Glyph lifecycle. Percentages are derived from each duration so the fade legs
+ * land on exactly 2.5s: 2.5/14 = 17.857%, 2.5/17 = 14.706%, 2.5/20 = 12.5%.
+ *
+ * Both 0% and 100% are opacity 0. That is what makes the respawn seamless:
+ * `onAnimationIteration` fires at the loop boundary, the one instant the glyph
+ * is invisible, and the component reseeds position, size, rotation and shape
+ * there. Only opacity and transform animate — both compositor-friendly. The
+ * ±4% scale swing is deliberately tiny; see docs/roadmap.md §1. */
+@keyframes vg-glyph-a {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--vg-r, 0deg)) scale(0.96);
+  }
+  17.857% {
+    opacity: var(--vg-o, 0.095);
+    transform: rotate(var(--vg-r, 0deg)) scale(1);
+  }
+  67.857% {
+    opacity: var(--vg-o, 0.095);
+    transform: rotate(var(--vg-r, 0deg)) scale(1);
+  }
+  85.714% {
+    opacity: 0;
+    transform: rotate(var(--vg-r, 0deg)) scale(1.04);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--vg-r, 0deg)) scale(1.04);
+  }
+}
+
+@keyframes vg-glyph-b {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--vg-r, 0deg)) scale(0.96);
+  }
+  14.706% {
+    opacity: var(--vg-o, 0.095);
+    transform: rotate(var(--vg-r, 0deg)) scale(1);
+  }
+  70.588% {
+    opacity: var(--vg-o, 0.095);
+    transform: rotate(var(--vg-r, 0deg)) scale(1);
+  }
+  85.294% {
+    opacity: 0;
+    transform: rotate(var(--vg-r, 0deg)) scale(1.04);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--vg-r, 0deg)) scale(1.04);
+  }
+}
+
+@keyframes vg-glyph-c {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--vg-r, 0deg)) scale(0.96);
+  }
+  12.5% {
+    opacity: var(--vg-o, 0.095);
+    transform: rotate(var(--vg-r, 0deg)) scale(1);
+  }
+  75% {
+    opacity: var(--vg-o, 0.095);
+    transform: rotate(var(--vg-r, 0deg)) scale(1);
+  }
+  87.5% {
+    opacity: 0;
+    transform: rotate(var(--vg-r, 0deg)) scale(1.04);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--vg-r, 0deg)) scale(1.04);
+  }
+}
+
 /* ------------------------------------------------------------------ *
  * ACCESSIBILITY ESCAPE HATCHES                                        *
  * ------------------------------------------------------------------ */
@@ -421,6 +570,20 @@
     -webkit-backdrop-filter: none;
     border-color: var(--color-border);
   }
+
+  /* The content tier collapses too. Someone who has asked the OS for less
+     transparency should not still be reading rows through a drifting glyph
+     field, however faint. */
+  .vg-panel,
+  .vg-card {
+    background: var(--color-surface);
+  }
+
+  /* With every surface opaque the field would only ever show in the page
+     gutters, which reads as debris rather than texture. Drop it. */
+  .vg-glyph-field {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -431,5 +594,18 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  /* The blanket rule above does the wrong thing to the glyph field. A 0.01ms
+     duration plus `animation-fill-mode: both` parks every glyph on its 100%
+     keyframe — which is opacity 0 — so the field would vanish entirely.
+     Removing the animation instead lets `.vg-glyph`'s base opacity (the PEAK,
+     not zero) stand, leaving a static scatter. Must stay after the blanket
+     rule; `.vg-glyph` outranks `*`, so the !important animation shorthand
+     wins and fill-mode becomes moot. */
+  .vg-glyph {
+    animation: none !important;
+    opacity: var(--vg-o, 0.095);
+    transform: rotate(var(--vg-r, 0deg));
   }
 }

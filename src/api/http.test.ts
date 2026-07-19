@@ -123,6 +123,40 @@ describe('request', () => {
     expect(headersOfCall(fetchMock, 0)['content-type']).toBeUndefined();
   });
 
+  it('omits content-type on a bodyless POST', async () => {
+    // Regression: Fastify rejects an empty body that still declares
+    // `application/json` ("Body cannot be empty..."), which surfaced as a 500
+    // on every no-body endpoint — cancel, confirm, calendar-feed rotate.
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({}));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await request('/reservations/abc/cancel', { method: 'POST' });
+
+    expect(headersOfCall(fetchMock, 0)['content-type']).toBeUndefined();
+  });
+
+  it('sets content-type when a body is actually sent', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({}));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await request('/reservations/abc/cancel', {
+      method: 'POST',
+      body: { reason: 'sick' },
+    });
+
+    expect(headersOfCall(fetchMock, 0)['content-type']).toBe('application/json');
+  });
+
+  it('sends no body at all on a bodyless POST', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({}));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await request('/providers/me/calendar-feed', { method: 'POST' });
+
+    const call = fetchMock.mock.calls[0] as [string, RequestInit] | undefined;
+    expect(call?.[1]?.body).toBeUndefined();
+  });
+
   it('refreshes once on 401 and replays the original request', async () => {
     setTokens('stale', 'refresh-1');
     const fetchMock = vi

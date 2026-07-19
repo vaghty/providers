@@ -20,7 +20,9 @@ export function LoginPage() {
   }
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-(--color-bg) p-5">
+    // `body` paints --color-bg; an opaque fill here would hide the ambient
+    // backdrop, which sits at `fixed -z-10`.
+    <main className="grid min-h-dvh place-items-center p-5">
       <div className="w-full max-w-sm">
         <div className="mb-6 text-center">
           <p className="text-2xl font-bold text-(--color-accent)">

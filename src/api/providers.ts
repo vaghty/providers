@@ -5,7 +5,9 @@ import type {
   CreateExceptionResponse,
   CreateServicePayload,
   ListReservationsQuery,
+  CalendarFeed,
   Paginated,
+  PlatformConfig,
   Provider,
   ProviderPhoto,
   ProviderReservation,
@@ -19,6 +21,39 @@ import type {
   UpdateServicePayload,
   WorkingHoursDay,
 } from '@/api/types';
+
+/* ------------------------------ platform ----------------------------- */
+
+/** Unauthenticated — the same endpoint the public booking page reads, so both
+ *  surfaces agree on what is currently bookable. */
+export function getPlatformConfig(signal?: AbortSignal): Promise<PlatformConfig> {
+  return request<PlatformConfig>('/public/config', { signal });
+}
+
+/* ------------------------------ calendar ----------------------------- */
+
+export function getCalendarFeed(signal?: AbortSignal): Promise<CalendarFeed> {
+  return request<CalendarFeed>('/providers/me/calendar-feed', {
+    auth: true,
+    signal,
+  });
+}
+
+/** Creates the feed, or rotates it. Rotating invalidates every device already
+ *  subscribed to the previous URL — the UI confirms before calling. */
+export function regenerateCalendarFeed(): Promise<CalendarFeed> {
+  return request<CalendarFeed>('/providers/me/calendar-feed', {
+    method: 'POST',
+    auth: true,
+  });
+}
+
+export function revokeCalendarFeed(): Promise<void> {
+  return request<void>('/providers/me/calendar-feed', {
+    method: 'DELETE',
+    auth: true,
+  });
+}
 
 /* ------------------------------ profile ------------------------------ */
 
@@ -34,8 +69,9 @@ export function updateMe(payload: UpdateProviderPayload): Promise<Provider> {
   });
 }
 
-/** Set-once. The backend rejects a second call with USERNAME_ALREADY_SET, so
- *  the UI must warn before, not apologise after. */
+/** Changeable as often as the provider likes. Renaming breaks every link
+ *  already shared, so the UI confirms the consequence first — see
+ *  providers/docs/roadmap.md §0.3. */
 export function setUsername(username: string): Promise<Provider> {
   return request<Provider>('/providers/me/username', {
     method: 'POST',

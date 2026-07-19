@@ -42,9 +42,19 @@ function notifyAuthFailure(): void {
 async function rawRequest<T>(path: string, options: RequestOptions): Promise<T> {
   const headers: Record<string, string> = { 'x-lang': 'fa' };
 
-  // Let the browser set the multipart boundary; setting content-type by hand
-  // on a FormData body produces a request the server cannot parse.
-  if (!options.formData) headers['content-type'] = 'application/json';
+  // Only declare a JSON content-type when a JSON body is actually being sent.
+  // A bodyless POST that still announces `application/json` is rejected
+  // outright by Fastify ("Body cannot be empty when content-type is set to
+  // 'application/json'"), which surfaces as a 500 on every no-body endpoint —
+  // cancel, calendar-feed rotate, confirm. Omitting the header on a bodyless
+  // request is also simply correct HTTP.
+  //
+  // FormData is excluded for a different reason: the browser must set the
+  // multipart boundary itself, and a hand-set content-type would produce a
+  // request the server cannot parse.
+  if (options.body !== undefined && !options.formData) {
+    headers['content-type'] = 'application/json';
+  }
 
   if (options.auth) {
     const token = getAccessToken();
