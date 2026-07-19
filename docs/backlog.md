@@ -69,7 +69,7 @@ with no fee.
 |---|---|---|
 | 20 | B9 — walk-in / manual booking | 👤 blocked on **open decision #2**: does a walk-in incur the 50,000 fee? A money-model question, not a technical one |
 | 21 | Per-booking `.ics` download | ✅ — step 2 of the calendar plan; reliable alarms on a single appointment |
-| 22 | PWA + Web Push | ✅ — iOS needs an installed PWA (16.4+) |
+| 22 | Web Push | ✅ — the PWA shell it depended on is **now shipped** (both apps installable, offline shell, update flow). What remains is backend-only: VAPID keys, a `push_subscriptions` table, a `PushProvider` adapter following the SMS adapter pattern, and subscribe/unsubscribe endpoints. Must be VAPID-direct, **not** FCM — same Iran-reachability reasoning that ruled out the Google Calendar API (§8a). Apple's push gateway reachability from Iran is an untested assumption, not a plan input |
 | 23 | Admin app (`admin.vaghty.com`) | ✅ — empty directory; backend admin endpoints already exist |
 | 24 | Clients app redesign items | `docs/clients-redesign-roadmap.md` |
 | 25 | V2–V5 (reviews, waitlist, buffer time, multi-staff, media, shop, blog) | `docs/roadmap-v2..v5` |

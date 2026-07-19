@@ -116,7 +116,17 @@ export function Sheet({
           </button>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">{children}</div>
+        {/* The footer carries the safe-area inset when there is one. Without a
+            footer this body is the last element, so it has to carry it itself —
+            otherwise its final row sits under the iPhone home indicator once
+            viewport-fit=cover makes the inset non-zero. */}
+        <div
+          className={`min-h-0 flex-1 overflow-y-auto px-4 py-4 ${
+            footer ? '' : 'pb-[max(1rem,env(safe-area-inset-bottom))]'
+          }`}
+        >
+          {children}
+        </div>
 
         {footer && (
           <footer className="shrink-0 border-t border-(--color-hair) px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">

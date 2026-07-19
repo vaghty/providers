@@ -125,6 +125,32 @@ component libraries, icon libraries, charting libraries. Runtime dependencies ar
 `react`, `react-dom`, `wouter` — the same three the clients app ships, and the count
 does not go up without a written justification in this file.
 
+### 2.0 Justification: `vite-plugin-pwa` (dev dependency)
+
+Required by the policy above. Added when the panel was made installable. The runtime
+dependency count is unchanged — this is build-time only.
+
+**What it does here:** generates `sw.js` and `manifest.webmanifest` at build time. Nothing it
+ships is imported by application code.
+
+**Why not hand-written.** Everything else in this feature is: the registration and update
+handshake in `src/pwa/registerPwa.ts` is ~40 lines against the native `navigator.serviceWorker`
+API, and the manifest is typed data in `src/pwa/manifest.ts`. The part that is genuinely
+painful by hand is the precache manifest — it must enumerate every content-hashed chunk
+including the ten lazy route chunks, with a fresh revision per build. Doing that ourselves
+means writing a Rollup plugin plus a worker to consume it: reimplementing Workbox, with a bug
+surface, to avoid a build-time dependency.
+
+**Cost to the bundle: zero.** `strategies: 'generateSW'` emits `sw.js` and `workbox-*.js` as
+separate top-level files the app never imports. We deliberately do **not** use
+`virtual:pwa-register`, which would pull `workbox-window` (~2 KB gzip) into the app bundle to
+duplicate `registerPwa.ts`. Measured entry chunk after the change: **72.4 KB gzip** against the
+§2.3 budget of 110 KB; CSS 8.4 of 22 KB; largest lazy chunk 7.1 of 45 KB.
+
+**Escape hatch:** removing it means deleting the `VitePWA({...})` block and shipping one build
+with `selfDestroying: true` first (see `docs/server.md` §9.2). The `src/pwa/` modules do not
+depend on it.
+
 ### 2.1 Why no charting library
 
 The stats screen needs a bar chart, a line chart, a donut, and a heatmap. Recharts is
@@ -662,7 +688,9 @@ thing.
 
 Every fetch surface has skeleton + retry-capable error + empty state. Full keyboard
 navigation. `aria-label` on every icon-only control. Reduced-motion and
-reduced-transparency honored. Offline banner. Bundle audit against §2.3. Lighthouse
+reduced-transparency honored. ~~Offline banner~~ — **delivered ahead of this phase** by the
+PWA work; `useConnectivity` + the bar in `src/pwa/PwaSurfaces.tsx`, and both agenda polls now
+pause while the API is unreachable. Bundle audit against §2.3. Lighthouse
 mobile ≥ 90. A manual e2e checklist at `providers/docs/e2e-checklist.md`, mirroring the
 clients app's — the honest kind, with unchecked rows for what still needs a human on a
 real device.
@@ -719,7 +747,8 @@ this is deliberately split across three.
 |---|---|---|
 | **ICS subscription feed** (`webcal://`) | bookings appear in iPhone/Google/Outlook automatically | **reliable alarms** — iOS usually ignores `VALARM` on subscribed calendars, Google ignores it outright |
 | **Provider SMS reminders** (24h + 2h) | the reminder a provider actually depends on | nothing in-calendar |
-| *(deferred)* PWA + Web Push | rich in-app notifications | needs an installed PWA on iOS 16.4+ |
+| **PWA shell** *(shipped)* | an installable panel with an offline shell | **notifications of any kind** — this is installability only, no push |
+| *(still deferred)* Web Push | rich in-app notifications | needs backend work (VAPID keys, a subscription table, a `PushProvider` adapter) **and** an installed PWA on iOS 16.4+ — the shell above is now the prerequisite that is no longer missing |
 
 **The latency caveat, stated plainly because it will generate support
 questions otherwise:** refresh cadence belongs to the subscriber's calendar

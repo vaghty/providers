@@ -16,6 +16,7 @@ import {
   rulerBounds,
 } from '@/features/calendar/calendarMath';
 import { usePolling } from '@/lib/usePolling';
+import { useConnectivity } from '@/lib/useConnectivity';
 import { faDigits, formatToman } from '@/lib/format';
 import { strings } from '@/lib/strings';
 import {
@@ -78,7 +79,11 @@ export function CalendarPage() {
   const agenda = useAgenda(from, to);
   // No realtime channel on the backend, and this screen sits open on a shop
   // counter all day — poll, but only while the tab is actually visible.
-  usePolling(agenda.refetch, POLL_MS);
+  // Paused while the API is unreachable — a counter tablet on flaky shop wifi
+  // would otherwise fire a doomed request every interval all day. The hook
+  // fires an immediate catch-up call the moment connectivity returns.
+  const connectivity = useConnectivity();
+  usePolling(agenda.refetch, POLL_MS, connectivity === 'online');
 
   const days = useMemo(
     () =>

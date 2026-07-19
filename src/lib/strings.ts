@@ -279,6 +279,26 @@ export const strings = {
     ],
     short: ['ی', 'د', 'س', 'چ', 'پ', 'ج', 'ش'],
   },
+
+  pwa: {
+    updateTitle: 'نسخهٔ جدید آماده است',
+    updateBody: 'برای اعمال تغییرات، پنل دوباره بارگذاری می‌شود.',
+    updateAction: 'بروزرسانی',
+    updateDismiss: 'بعداً',
+    offline: 'اتصال اینترنت برقرار نیست — اطلاعات ممکن است به‌روز نباشد.',
+    installTitle: 'پنل را روی گوشی‌ات نصب کن',
+    installBody: 'دسترسی سریع از صفحهٔ اصلی گوشی، بدون مرورگر.',
+    installAction: 'نصب',
+    installDismiss: 'نه، ممنون',
+    iosSheetTitle: 'افزودن به صفحهٔ اصلی',
+    // The two quoted labels stay in English on purpose: that is exactly what
+    // iOS renders, even on a Persian-locale device. Translating them would
+    // leave the provider hunting for a menu item that does not exist.
+    iosStep1: 'در نوار پایین سافاری، دکمهٔ اشتراک‌گذاری را بزنید.',
+    iosStep2: '«Add to Home Screen» را انتخاب کنید.',
+    iosStep3: 'روی «Add» بزنید.',
+    iosSheetClose: 'باشه',
+  },
 } as const;
 
 export function errorMessage(code: string, fallback?: string): string {

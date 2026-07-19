@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Suspense, lazy, type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import {
   ACCOUNT_NAV,
@@ -13,6 +13,10 @@ import { toggleTheme, useTheme } from '@/lib/theme';
 import { strings } from '@/lib/strings';
 import { MenuIcon, MoonIcon, SunIcon } from '@/components/icons';
 import { SetupBanner } from '@/components/layout/SetupBanner';
+
+// Offline bar + update/install prompts. Lazy because none of it renders on a
+// first visit, and it must not sit in the entry chunk's critical path.
+const PwaSurfaces = lazy(() => import('@/pwa/PwaSurfaces'));
 
 function NavLink({ item, current }: { item: NavItem; current: string }) {
   const active = isActivePath(item.href, current);
@@ -135,6 +139,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* pb-24 clears the bottom nav; lg:pe-64 clears the sidebar. */}
       <main className="mx-auto w-full max-w-6xl px-4 pt-4 pb-24 lg:pe-64 lg:pb-8">
+        <Suspense fallback={null}>
+          <PwaSurfaces profileComplete={provider?.profileComplete ?? false} />
+        </Suspense>
         <SetupBanner />
         {children}
       </main>

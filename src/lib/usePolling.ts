@@ -20,6 +20,17 @@ export function usePolling(
     callbackRef.current = callback;
   });
 
+  // Catch up when polling is re-enabled — the same courtesy the visibility path
+  // already extends. Callers disable this while the API is unreachable, so the
+  // transition back to `true` is exactly the moment the data is most stale.
+  // Kept in its own effect so the polling effect below still runs once per
+  // mount; folding it in would fire an extra request on every mount.
+  const wasEnabled = useRef(enabled);
+  useEffect(() => {
+    if (enabled && !wasEnabled.current) callbackRef.current();
+    wasEnabled.current = enabled;
+  }, [enabled]);
+
   useEffect(() => {
     if (!enabled) return;
 

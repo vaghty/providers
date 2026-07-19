@@ -10,6 +10,7 @@ import { useAgenda } from '@/features/calendar/useAgenda';
 import { occupiesSlot } from '@/features/calendar/calendarMath';
 import { useSession } from '@/auth/session';
 import { usePolling } from '@/lib/usePolling';
+import { useConnectivity } from '@/lib/useConnectivity';
 import { usePlatformConfig } from '@/lib/usePlatformConfig';
 import { PaymentsDisabledNotice } from '@/components/PaymentsDisabledNotice';
 import { useNow } from '@/lib/useNow';
@@ -24,7 +25,10 @@ export function HomePage() {
   const { provider } = useSession();
   const today = todayInTehran();
   const agenda = useAgenda(today, today);
-  usePolling(agenda.refetch, 30_000);
+  // Paused while the API is unreachable; resumes with an immediate catch-up
+  // call. See CalendarPage for the same reasoning.
+  const connectivity = useConnectivity();
+  usePolling(agenda.refetch, 30_000, connectivity === 'online');
   const { paymentsEnabled } = usePlatformConfig();
 
   const reservations = (agenda.data?.reservations ?? [])

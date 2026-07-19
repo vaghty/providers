@@ -39,6 +39,28 @@ function notifyAuthFailure(): void {
   for (const listener of authFailureListeners) listener();
 }
 
+type Reachability = 'reachable' | 'unreachable';
+
+const reachabilityListeners = new Set<(state: Reachability) => void>();
+
+/** Subscribed by `useConnectivity` to drive the offline banner.
+ *
+ *  Reaching the API is the only connectivity signal worth trusting.
+ *  `navigator.onLine` reports whether the device has a network route, which on
+ *  the networks this app runs over is routinely `true` while every request
+ *  fails; its useful signal is the negative one, and `useConnectivity` combines
+ *  both. Lives here, next to `onAuthFailure`, so `api/` stays React-free. */
+export function onReachabilityChange(
+  listener: (state: Reachability) => void,
+): () => void {
+  reachabilityListeners.add(listener);
+  return () => reachabilityListeners.delete(listener);
+}
+
+function notifyReachability(state: Reachability): void {
+  for (const listener of reachabilityListeners) listener(state);
+}
+
 async function rawRequest<T>(path: string, options: RequestOptions): Promise<T> {
   const headers: Record<string, string> = { 'x-lang': 'fa' };
 
@@ -72,12 +94,18 @@ async function rawRequest<T>(path: string, options: RequestOptions): Promise<T> 
       signal: options.signal,
     });
   } catch {
+    // An abort is not evidence the API is unreachable — switching calendar days
+    // aborts in-flight requests constantly — so it must not flip the banner on.
+    if (!options.signal?.aborted) notifyReachability('unreachable');
     throw new ApiError({
       code: 'NETWORK_ERROR',
       status: 0,
       message: 'ارتباط با سرور برقرار نشد.',
     });
   }
+
+  // Any answer at all, including 4xx/5xx, proves the API is reachable.
+  notifyReachability('reachable');
 
   if (response.status === 204) return undefined as T;
 

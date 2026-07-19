@@ -17,6 +17,7 @@ import {
   getRefreshToken,
   setTokens,
 } from '@/auth/tokenStore';
+import { purgeRuntimeCaches } from '@/pwa/purge';
 import type { Provider } from '@/api/types';
 
 export type SessionStatus = 'restoring' | 'authenticated' | 'anonymous';
@@ -56,6 +57,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       void logoutRequest(refreshToken).catch(() => undefined);
     }
     clearTokens();
+    // Fire-and-forget, deliberately not awaited: a hung caches.delete() must
+    // never keep someone on an authenticated screen after they tapped sign out.
+    // This also runs on a forced sign-out (it is the `onAuthFailure` handler),
+    // which is the case that matters most — a revoked token family means the
+    // session ended somewhere else.
+    void purgeRuntimeCaches();
     setProvider(null);
     setStatus('anonymous');
   }, []);
