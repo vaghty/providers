@@ -1,5 +1,6 @@
 import { Link } from 'wouter';
 import { Button } from '@/components/Button';
+import { TrustSeal } from '@/components/TrustSeal';
 import { strings } from '@/lib/strings';
 import { toggleTheme, useTheme } from '@/lib/theme';
 import {
@@ -248,7 +249,8 @@ export function LandingPage() {
         </div>
       </Section>
 
-      <footer className="border-t border-(--color-hair) px-5 py-8 text-center text-xs text-(--color-text-faint)">
+      <footer className="flex flex-col items-center gap-4 border-t border-(--color-hair) px-5 py-8 text-center text-xs text-(--color-text-faint)">
+        <TrustSeal />
         {t.footerNote}
       </footer>
     </div>
