@@ -132,3 +132,34 @@ implemented**; the API modules that call them are written and typed but will 404
 until the backend work lands. Two places already degrade gracefully rather than
 break: `useAgenda` composes B6 from three real endpoints, and the onboarding
 username step falls back to format-only validation when B10 (`checkUsername`) 404s.
+
+## Design tokens — the contrast rule that outlives the port
+
+The accent ramp moves to the landing site's azure during the Day 2–3 design port
+(`docs/mvp/03-vaghty-design-and-architecture.md`). One rule survives the swap and
+must not be dropped with the token that named it:
+
+- **`--accent-500` (`#0ba3ff`) is NEVER text in light mode — 2.57:1.** Fill and
+  stroke only. Light-mode accent text is `--accent-700` (`#005385`, 7.67:1).
+- This replaces the identical ban on `#00b4d8` (2.33:1). Azure is *lighter* than
+  the cerulean it replaces, so the hazard got worse, not better.
+- In both themes the primary button is `--accent-500` fill with near-black ink
+  (6.81:1) — the same declaration, no conditional. Hover inverts by theme:
+  dark brightens `500 → 400`, light deepens `500 → 600`.
+- Secondary ink in light mode is `--l-500` `#626e7e` (4.88:1), **not** `#6b7787`
+  — that measured 4.28:1 and was caught by the audit before it shipped.
+
+Every pair is asserted in `tools/contrast.mjs`. Run `node tools/contrast.mjs
+--table` before changing any colour; it fails the build on a violation, and it
+also fails if a *banned* pair ever becomes legible, so the ban can never quietly
+turn into cargo cult.
+
+## Local ports
+
+`3000` api · `5173` customers (**strict**) · `5174` providers · `5175` landing ·
+`5176` admin · `5432` postgres · `6379` redis · `8081` adminer · `9000/9001` minio.
+
+`customers/` cannot move off 5173: the backend's payment-gateway callback
+redirects to a fixed `http://localhost:5173/payment/...` URL. The landing site
+was moved to 5175 for exactly that reason. `make doctor` from the repo root
+reports what is bound.
