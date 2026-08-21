@@ -25,33 +25,60 @@
 }
 
 /* ------------------------------------------------------------------ *
- * PRIMITIVES — the founder's five anchors, interpolated into a ramp.  *
+ * PRIMITIVES — the Vaghty Token Standard.
+ *
+ * Adopted from inotex/landing on 2026-08-21 (MVP plan D2-T10), replacing
+ * the previous cerulean/navy ramp. One accent and one neutral family now
+ * run across the landing site, the clients app, this dashboard and the
+ * admin panel, so a provider and their client see one product.
+ *
+ * Every pair below is asserted in tools/contrast.mjs — run
+ * `node tools/contrast.mjs --table` before changing any value. It also
+ * asserts that the BANNED pairs stay illegible, so the ban cannot quietly
+ * decay into cargo cult.
+ *
+ * These are documentation anchors: nothing references them with var().
+ * The semantic --color-* tokens below carry the literal values, and they
+ * are the only thing components may use.
  * ------------------------------------------------------------------ */
 :root {
-  --vg-blue-50: #f0fbfe;
-  --vg-blue-100: #caf0f8; /* ANCHOR */
-  --vg-blue-200: #90e0ef; /* ANCHOR */
-  --vg-blue-300: #48cae4;
-  --vg-blue-400: #00b4d8; /* ANCHOR — fills/strokes only on light, 2.49:1 */
-  --vg-blue-500: #0096c7;
-  --vg-blue-600: #0077b6; /* ANCHOR — primary accent, 4.87:1 on white */
-  --vg-blue-700: #023e8a;
-  --vg-blue-800: #03045e; /* ANCHOR — deepest ink, 17.4:1 on --vg-slate-50 */
-  --vg-blue-900: #02033f;
-  --vg-blue-950: #010226;
+  /* Azure. Hover BRIGHTENS on dark (500→400) and DEEPENS on light
+     (500→600): on a near-black page, more contrast reads as responsive;
+     on a near-white one, brightening reads as receding. */
+  --vg-azure-300: #90d5ff; /* dark-mode emphasis text, 12.17:1 */
+  --vg-azure-400: #64c4ff; /* dark-mode accent text, 10.07:1 */
+  --vg-azure-500: #0ba3ff; /* FILL/STROKE ONLY on light — 2.57:1 as text */
+  --vg-azure-600: #008ade; /* fill under white ink, LARGE text only (3.69:1) */
+  --vg-azure-700: #005385; /* light-mode accent text, 7.67:1 */
 
-  --vg-slate-0: #ffffff;
-  --vg-slate-50: #f6f9fb;
-  --vg-slate-100: #eaf1f6;
-  --vg-slate-200: #d3e0ea;
-  --vg-slate-300: #a9bccb;
-  --vg-slate-400: #7b91a3; /* 3.4:1 on white — decorative only */
-  --vg-slate-500: #56697a; /* 5.9:1 on white */
-  --vg-slate-600: #3c4c5a;
-  --vg-slate-700: #26323d;
-  --vg-slate-800: #172029;
-  --vg-slate-900: #0d141b;
-  --vg-slate-950: #070c11;
+  /* Cool neutrals, hue ~222. Deliberately NOT achromatic: a strictly
+     neutral ramp makes a dark page read as an absence — a void with
+     objects punched out — because the eye has no hue to build a lit scene
+     from. A constant faint blue makes the same luminance read as an unlit
+     blue surface, which is a material. */
+  --vg-cool-0: #04060a;
+  --vg-cool-50: #0a0d14; /* dark page */
+  --vg-cool-100: #0f131c; /* light-mode ink, 17.48:1 on the light page */
+  --vg-cool-150: #141926;
+  --vg-cool-200: #1b2130;
+  --vg-cool-300: #2e3648;
+  --vg-cool-400: #3f4859;
+  --vg-cool-500: #586274;
+  --vg-cool-600: #7a8496;
+  --vg-cool-700: #9ba4b4;
+  --vg-cool-800: #c4cad4;
+  --vg-cool-900: #e5e8ee;
+
+  /* Light ramp — the same hue read from the other end, so a surface keeps
+     its identity across themes. */
+  --vg-light-0: #ffffff;
+  --vg-light-50: #f6f8fc; /* light page */
+  --vg-light-100: #eef2f8; /* sunken wells, inputs, segmented tracks */
+  --vg-light-200: #e2e8f2;
+  --vg-light-300: #cbd4e2;
+  --vg-light-400: #9aa5b8; /* decorative only — never informational */
+  --vg-light-500: #626e7e; /* secondary ink, 4.88:1 page / 5.18:1 card */
+  --vg-light-700: #3a4353; /* strong secondary ink, 9.37:1 */
 
   /* Status hues are shared with the Booking surface on purpose: amber always
      means pending, red always means taken. The accent is decoration; these
@@ -65,41 +92,41 @@
  * SEMANTIC — LIGHT (default)                                          *
  * ------------------------------------------------------------------ */
 @theme {
-  --color-bg: #f6f9fb;
-  --color-bg-deep: #eaf1f6;
+  --color-bg: #f6f8fc;
+  --color-bg-deep: #eef2f8;
   --color-surface: #ffffff;
   /* Content tier for .vg-panel / .vg-card. Translucent so the ambient glyph
      field reads through, but with no backdrop-filter — see the recipe. Kept
      separate from --color-surface so inputs, menus and sheet interiors, where
      text density is highest, stay fully opaque. */
   --color-surface-veil: rgba(255, 255, 255, 0.72);
-  --color-surface-hover: rgba(0, 119, 182, 0.05);
-  --color-surface-active: rgba(0, 119, 182, 0.09);
-  --color-surface-sunken: #eaf1f6;
+  --color-surface-hover: rgba(11, 163, 255, 0.05);
+  --color-surface-active: rgba(11, 163, 255, 0.09);
+  --color-surface-sunken: #eef2f8;
 
   /* Glass tier — chrome only. Never a repeating row. */
   --color-glass-fill: rgba(255, 255, 255, 0.66);
   --color-glass-rim: rgba(255, 255, 255, 0.85);
-  --color-glass-tint: rgba(202, 240, 248, 0.3);
+  --color-glass-tint: rgba(11, 163, 255, 0.08);
   --color-glass-solid: #ffffff; /* reduced-transparency fallback */
 
-  --color-border: rgba(3, 4, 94, 0.11);
-  --color-hair: rgba(3, 4, 94, 0.07);
+  --color-border: rgba(15, 19, 28, 0.11);
+  --color-hair: rgba(15, 19, 28, 0.07);
 
-  --color-accent: #0077b6;
-  --color-accent-hover: #023e8a; /* darker on light, not lighter */
+  --color-accent: #005385;
+  --color-accent-hover: #003a5e; /* darker on light, not lighter */
   --color-accent-ink: #ffffff;
-  --color-accent-wash: rgba(0, 119, 182, 0.09);
-  --color-accent-bright: #00b4d8; /* fill/stroke only — banned as text here */
+  --color-accent-wash: rgba(11, 163, 255, 0.09);
+  --color-accent-bright: #0ba3ff; /* fill/stroke only — 2.57:1, BANNED as text on light */
   /* Second tier for the ambient glyph field. Neutral, not a lighter blue: on
      #f6f9fb visibility scales with darkness, so #48cae4 at these alphas
      would simply vanish. Variation comes from value, not hue, so the brand still
-     reads as one blue. --vg-slate-400, already marked decorative-only. */
-  --color-glyph-soft: #7b91a3;
+     reads as one blue. --vg-light-400, already marked decorative-only. */
+  --color-glyph-soft: #9aa5b8;
 
-  --color-text: #03045e;
-  --color-text-soft: #56697a;
-  --color-text-faint: #7b91a3; /* decorative only — never informational */
+  --color-text: #0f131c;
+  --color-text-soft: #626e7e;
+  --color-text-faint: #9aa5b8; /* decorative only — never informational */
   --color-text-on-accent: #ffffff;
 
   --color-held: #8a5a0f; /* amber darkened to clear AA on white */
@@ -111,27 +138,27 @@
   --color-success-bg: rgba(31, 168, 90, 0.11);
   --color-danger: #b03a30;
   --color-danger-bg: rgba(226, 80, 79, 0.1);
-  --color-inactive-text: #7b91a3;
-  --color-inactive-bg: #eaf1f6;
-  --color-inactive-line: rgba(3, 4, 94, 0.14);
+  --color-inactive-text: #626e7e;
+  --color-inactive-bg: #eef2f8;
+  --color-inactive-line: rgba(15, 19, 28, 0.14);
 
-  --color-backdrop: rgba(3, 4, 94, 0.34);
-  --color-selection: rgba(144, 224, 239, 0.55);
-  --color-scroll-thumb: rgba(3, 4, 94, 0.2);
-  --color-skeleton-a: rgba(3, 4, 94, 0.06);
-  --color-skeleton-b: rgba(3, 4, 94, 0.11);
+  --color-backdrop: rgba(15, 19, 28, 0.34);
+  --color-selection: rgba(11, 163, 255, 0.28);
+  --color-scroll-thumb: rgba(15, 19, 28, 0.2);
+  --color-skeleton-a: rgba(15, 19, 28, 0.06);
+  --color-skeleton-b: rgba(15, 19, 28, 0.11);
 
   /* Chart ramp — ordered for categorical use, checked for adjacent contrast.
      See providers/docs/roadmap.md §2.1: charts are hand-rolled SVG. */
-  --color-chart-1: #0077b6;
-  --color-chart-2: #00b4d8;
-  --color-chart-3: #023e8a;
-  --color-chart-4: #48cae4;
-  --color-chart-5: #90e0ef;
+  --color-chart-1: #0ba3ff;
+  --color-chart-2: #64c4ff;
+  --color-chart-3: #005385;
+  --color-chart-4: #4fc98b;
+  --color-chart-5: #9aa5b8;
 
   --radius-lg: 18px;
-  --radius-md: 12px;
-  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-sm: 10px;
 
   --glass-blur: 22px;
   --glass-saturate: 165%;
@@ -150,7 +177,7 @@
   --shadow-pop:
     0 2px 8px rgba(3, 4, 94, 0.07), 0 20px 40px -16px rgba(3, 4, 94, 0.18);
   --shadow-bar: 0 -6px 22px -14px rgba(3, 4, 94, 0.18);
-  --glow-focus: 0 0 0 3px rgba(0, 119, 182, 0.28);
+  --glow-focus: 0 0 0 3px rgba(11, 163, 255, 0.32);
 }
 
 /* ------------------------------------------------------------------ *
@@ -158,63 +185,63 @@
  * Overrides values only. Never introduces a name light does not have. *
  * ------------------------------------------------------------------ */
 [data-theme='dark'] {
-  --color-bg: #05081a;
-  --color-bg-deep: #030510;
-  --color-surface: #0b1230;
+  --color-bg: #0a0d14;
+  --color-bg-deep: #04060a;
+  --color-surface: #121823;
   /* Slightly heavier than light mode: dark's surface/bg separation is only a
      few RGB steps to begin with, and a thinner veil would collapse the
      hierarchy between a card and the page behind it. */
-  --color-surface-veil: rgba(11, 18, 48, 0.76);
-  --color-surface-hover: rgba(0, 180, 216, 0.08);
-  --color-surface-active: rgba(0, 180, 216, 0.14);
-  --color-surface-sunken: #080d24;
+  --color-surface-veil: rgba(25, 32, 45, 0.66);
+  --color-surface-hover: rgba(214, 232, 255, 0.05);
+  --color-surface-active: rgba(214, 232, 255, 0.085);
+  --color-surface-sunken: #04060a;
 
-  --color-glass-fill: rgba(12, 20, 52, 0.6);
-  --color-glass-rim: rgba(144, 224, 239, 0.14);
-  --color-glass-tint: rgba(0, 119, 182, 0.16);
-  --color-glass-solid: #0b1230;
+  --color-glass-fill: rgba(25, 32, 45, 0.58);
+  --color-glass-rim: rgba(190, 210, 255, 0.14);
+  --color-glass-tint: rgba(11, 163, 255, 0.1);
+  --color-glass-solid: #121823;
 
-  --color-border: rgba(144, 224, 239, 0.13);
-  --color-hair: rgba(144, 224, 239, 0.08);
+  --color-border: rgba(190, 210, 255, 0.12);
+  --color-hair: rgba(190, 210, 255, 0.07);
 
-  --color-accent: #00b4d8; /* 8.1:1 on --color-bg — safe as text here */
-  --color-accent-hover: #48cae4;
-  --color-accent-ink: #02132a;
-  --color-accent-wash: rgba(0, 180, 216, 0.14);
-  --color-accent-bright: #90e0ef;
+  --color-accent: #64c4ff; /* 10.07:1 on --color-bg — safe as text here */
+  --color-accent-hover: #90d5ff;
+  --color-accent-ink: #0f131c;
+  --color-accent-wash: rgba(11, 163, 255, 0.13);
+  --color-accent-bright: #0ba3ff;
   /* Inverted on dark: a neutral grey disappears into #05081a, so the soft tier
      goes paler and more saturated than the accent instead of duller. */
-  --color-glyph-soft: #90e0ef;
+  --color-glyph-soft: #7a8496;
 
-  --color-text: #caf0f8; /* 15.6:1 on --color-bg */
-  --color-text-soft: #8fb0c4;
-  --color-text-faint: #6b8598;
-  --color-text-on-accent: #02132a;
+  --color-text: #f4f7fb; /* 18.09:1 on --color-bg */
+  --color-text-soft: rgba(244, 247, 251, 0.72);
+  --color-text-faint: rgba(244, 247, 251, 0.5);
+  --color-text-on-accent: #0f131c;
 
   --color-held: #e5b84a;
   --color-held-bg: rgba(217, 166, 40, 0.15);
   --color-held-line: rgba(229, 184, 74, 0.36);
   --color-reserved: #f2706b;
   --color-reserved-bg: rgba(226, 80, 79, 0.14);
-  --color-success: #45c983;
+  --color-success: #4fc98b;
   --color-success-bg: rgba(31, 168, 90, 0.14);
-  --color-danger: #f2706b;
+  --color-danger: #f2685f;
   --color-danger-bg: rgba(226, 80, 79, 0.14);
-  --color-inactive-text: #6b8598;
-  --color-inactive-bg: rgba(144, 224, 239, 0.06);
-  --color-inactive-line: rgba(144, 224, 239, 0.16);
+  --color-inactive-text: rgba(244, 247, 251, 0.5);
+  --color-inactive-bg: rgba(190, 210, 255, 0.06);
+  --color-inactive-line: rgba(190, 210, 255, 0.16);
 
-  --color-backdrop: rgba(2, 4, 16, 0.62);
-  --color-selection: rgba(0, 119, 182, 0.5);
-  --color-scroll-thumb: rgba(144, 224, 239, 0.22);
-  --color-skeleton-a: rgba(144, 224, 239, 0.06);
-  --color-skeleton-b: rgba(144, 224, 239, 0.12);
+  --color-backdrop: rgba(4, 6, 10, 0.62);
+  --color-selection: rgba(11, 163, 255, 0.4);
+  --color-scroll-thumb: rgba(190, 210, 255, 0.22);
+  --color-skeleton-a: rgba(190, 210, 255, 0.06);
+  --color-skeleton-b: rgba(190, 210, 255, 0.12);
 
-  --color-chart-1: #00b4d8;
-  --color-chart-2: #90e0ef;
-  --color-chart-3: #0096c7;
-  --color-chart-4: #48cae4;
-  --color-chart-5: #caf0f8;
+  --color-chart-1: #0ba3ff;
+  --color-chart-2: #64c4ff;
+  --color-chart-3: #90d5ff;
+  --color-chart-4: #4fc98b;
+  --color-chart-5: #7a8496;
 
   --shadow-card:
     0 1px 0 rgba(144, 224, 239, 0.06) inset,
@@ -223,7 +250,7 @@
     0 1px 0 rgba(144, 224, 239, 0.08) inset,
     0 28px 56px -24px rgba(0, 0, 0, 0.95);
   --shadow-bar: 0 -8px 26px -16px rgba(0, 0, 0, 0.9);
-  --glow-focus: 0 0 0 3px rgba(0, 180, 216, 0.32);
+  --glow-focus: 0 0 0 3px rgba(11, 163, 255, 0.32);
 }
 
 /* ------------------------------------------------------------------ *
