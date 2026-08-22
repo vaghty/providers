@@ -2,8 +2,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 
-const getAgenda = vi.fn();
-vi.mock('@/api/providers', () => ({ getAgenda: (...args: unknown[]) => getAgenda(...args) }));
+// Typed rather than a bare `vi.fn()`: an untyped mock returns `any`, which
+// makes the module factory below an unsafe return and — more to the point —
+// would let this test keep passing if `getAgenda`'s signature changed under
+// it. The generic is the contract the hook is being tested against.
+const getAgenda =
+  vi.fn<
+    (from: string, to: string, signal?: AbortSignal) => Promise<unknown>
+  >();
+vi.mock('@/api/providers', () => ({
+  getAgenda: (from: string, to: string, signal?: AbortSignal) =>
+    getAgenda(from, to, signal),
+}));
 
 import { useAgenda } from '@/features/calendar/useAgenda';
 import { __resetForTest } from '@/application/resource';

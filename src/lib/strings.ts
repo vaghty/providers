@@ -131,6 +131,76 @@ export const strings = {
     minutes: 'دقیقه',
   },
 
+  /**
+   * The commission-fairness vocabulary.
+   *
+   * Every string here exists to answer one question a provider will otherwise
+   * ask support: "why was I charged for a client I brought myself?" The
+   * roster and the personal links are the two answers, and the anti-abuse
+   * rule — a roster entry only counts for bookings made after it was added —
+   * is stated on the screen rather than discovered from an invoice. A rule
+   * found later reads as the platform moving the goalposts.
+   */
+  roster: {
+    title: 'مشتری‌های خودم',
+    tabRoster: 'مشتری‌های خودم',
+    tabLinks: 'لینک‌های اختصاصی',
+    tabDirectory: 'مشتری‌ها',
+
+    intro:
+      'وقتی برای مشتری‌هایی که خودتان آورده‌اید کارمزدی نمی‌گیرد. شماره‌ی آن‌ها را اینجا ثبت کنید تا رزروهایشان بدون کارمزد ثبت شود.',
+    ruleTitle: 'یک نکته‌ی مهم',
+    rule:
+      'ثبت هر شماره فقط روی رزروهای بعد از تاریخ ثبت اثر دارد. رزروهای قبلی مشمول کارمزد باقی می‌مانند.',
+
+    addTitle: 'افزودن شماره',
+    addHint:
+      'هر شماره در یک خط. می‌توانید فهرست مخاطبان را یک‌جا بچسبانید — شماره‌های تکراری خودشان کنار گذاشته می‌شوند.',
+    addPlaceholder: '۰۹۱۲۱۲۳۴۵۶۷\n۰۹۳۵۱۲۳۴۵۶۷',
+    addAction: 'ثبت در فهرست',
+    labelField: 'برچسب',
+    labelHint: 'برای یادداشت خودتان — مثلاً «مشتری‌های سالن قبلی».',
+
+    parsedValid: (n: string) => `${n} شماره‌ی معتبر`,
+    parsedDuplicates: (n: string) => `${n} تکراری`,
+    parsedInvalid: (n: string) => `${n} ناخوانا`,
+    invalidListTitle: 'این خط‌ها خوانده نشد',
+    added: (added: string, requested: string) =>
+      `از ${requested} شماره، ${added} شماره‌ی تازه ثبت شد.`,
+    addedNone:
+      'همه‌ی این شماره‌ها از قبل در فهرست بودند. تاریخ ثبت اولیه‌شان تغییر نکرد.',
+
+    listTitle: 'فهرست شما',
+    count: (n: string) => `${n} شماره`,
+    registeredAt: (date: string) => `ثبت‌شده در ${date}`,
+    empty: 'هنوز شماره‌ای ثبت نشده',
+    emptyHint:
+      'تا وقتی فهرست خالی است، همه‌ی رزروها مشمول کارمزد وقتی هستند — حتی رزرو مشتری‌های قدیمی خودتان.',
+    removeTitle: 'حذف از فهرست؟',
+    removeBody: (phone: string) =>
+      `${phone} از فهرست حذف می‌شود و رزروهای بعدی‌اش مشمول کارمزد خواهد بود. رزروهای ثبت‌شده تغییری نمی‌کنند.`,
+    removed: 'شماره از فهرست حذف شد.',
+
+    linksIntro:
+      'هر رزروی که از این لینک‌ها بیاید، بدون کارمزد ثبت می‌شود. لینک را در بیو اینستاگرام، استوری یا پیام مستقیم بگذارید.',
+    linksTitle: 'لینک‌های شما',
+    linkCreate: 'ساخت لینک تازه',
+    linkLabelField: 'این لینک را کجا می‌گذارید؟',
+    linkLabelHint: 'فقط برای گزارش خودتان — مثلاً «بیو اینستاگرام».',
+    linkCreated: 'لینک ساخته شد.',
+    linkClicks: (n: string) => `${n} بازدید`,
+    linkRevoked: 'باطل‌شده',
+    linksEmpty: 'هنوز لینکی نساخته‌اید',
+    linksEmptyHint:
+      'یک لینک بسازید و هر جا که مشتری‌های خودتان شما را پیدا می‌کنند بگذارید.',
+    revokeTitle: 'باطل کردن لینک؟',
+    revokeBody:
+      'رزروهایی که تا الان از این لینک ثبت شده‌اند بدون کارمزد باقی می‌مانند. فقط رزروهای تازه از این لینک دیگر معاف نخواهند بود.',
+    revokeAction: 'باطل کن',
+    revoked: 'لینک باطل شد.',
+    copyLink: 'کپی لینک',
+  },
+
   auth: {
     title: 'ورود به پنل',
     subtitle: 'شماره موبایلی که با آن ثبت‌نام کرده‌اید را وارد کنید.',

@@ -63,6 +63,11 @@ const EarningsPage = lazy(() =>
     default: m.EarningsPage,
   })),
 );
+const ClientsPage = lazy(() =>
+  import('@/features/clients/ClientsPage').then((m) => ({
+    default: m.ClientsPage,
+  })),
+);
 
 /**
  * Shown while a route chunk downloads. The branded mark rather than a generic
@@ -103,7 +108,7 @@ const Bookings = shell(BookingsPage);
 
 // Phases not yet built. Each names its roadmap phase so an unfinished screen
 // is self-documenting rather than mysteriously blank.
-const Clients = shell(() => <Placeholder title="مشتری‌ها" phase="فاز ۸" />);
+const Clients = shell(ClientsPage);
 const Stats = shell(() => <Placeholder title="آمار" phase="فاز ۷" />);
 const Earnings = shell(EarningsPage);
 const Profile = shell(() => <Placeholder title="پروفایل" phase="فاز ۱۰" />);

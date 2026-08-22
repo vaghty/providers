@@ -24,14 +24,14 @@
  * 1. **Aliases** giving a server name this app's shorter name — `Provider` for
  *    `ProviderResponse`. An alias cannot drift.
  * 2. **Query-parameter bags**, which the server does not describe as schemas.
- * 3. **Endpoints that do not exist yet.** The stats (B1–B3), CRM (B4/B5) and
- *    notifications (B8) shapes are the frontend's proposal for contracts the
- *    backend has not shipped. They are grouped at the bottom under a marker
- *    comment and must be deleted — not edited — the moment the real DTOs land
- *    in `generated.ts`.
+ * 3. **Query-parameter bags for endpoints the server does not describe as
+ *    schemas** — `ListClientsQuery`, `TimeseriesQuery` and friends.
  *
- * Anything else that mirrors a response body by hand is a bug waiting for the
- * next DTO change.
+ * There is no longer a "not yet on the server" section. B1–B5 and B8 shipped
+ * on Day 4, and the hand-written proposals that stood in for them were
+ * deleted rather than corrected — the instruction that block carried. Anything
+ * that mirrors a response body by hand is a bug waiting for the next DTO
+ * change.
  */
 
 import type {
@@ -39,6 +39,16 @@ import type {
   AuthTokensResponse,
   CalendarFeedResponse,
   CreateExceptionDto,
+  DeeplinkResponse,
+  KnownClientResponse,
+  NotificationResponse,
+  ProviderClientDetailResponse,
+  ProviderClientResponse,
+  StatsBreakdownResponse,
+  StatsSummaryResponse,
+  StatsTimeseriesPointResponse,
+  StatsTimeseriesResponse,
+  TopServiceResponse,
   CreateServiceDto,
   ExceptionResponse,
   PayoutLineItemResponse,
@@ -59,12 +69,19 @@ import type {
 // ── Re-exported verbatim ───────────────────────────────────────────────────
 
 export type {
+  AddKnownClientsResponse,
   AgendaResponse,
   AuthTokensResponse,
   CalendarFeedResponse,
   CancellationPolicySnapshot,
   CreateExceptionResponse,
+  DeeplinkResponse,
   EarningsResponse,
+  KnownClientEntryDto,
+  KnownClientResponse,
+  MarkNotificationsReadDto,
+  MarkReadResponse,
+  NotificationResponse,
   ExceptionResponse,
   OtpRequestResponse,
   PayoutAccountResponse,
@@ -72,6 +89,8 @@ export type {
   ProviderPhotoResponse,
   ProviderReservationMoneyResponse,
   ProviderReservationResponse,
+  ProviderClientDetailResponse,
+  ProviderClientResponse,
   ProviderResponse,
   PublicConfigResponse,
   PutWorkingHoursResponse,
@@ -81,6 +100,11 @@ export type {
   ScheduleWarning,
   ServiceResponse,
   SettlementRequestResponse,
+  StatsBreakdownResponse,
+  StatsSummaryResponse,
+  StatsTimeseriesPointResponse,
+  StatsTimeseriesResponse,
+  TopServiceResponse,
   UsernameAvailabilityResponse,
   WalletBalanceResponse,
   WalletEntryResponse,
@@ -147,84 +171,48 @@ export interface ListReservationsQuery {
   status?: ReservationStatus;
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// NOT YET ON THE SERVER
+// ── Aliases for the Day-4 endpoints ───────────────────────────────────────
 //
-// Everything below describes an endpoint the backend has not shipped. These
-// are the frontend's proposed contracts, kept here so the screens that consume
-// them can be built and typed against something.
+// These names used to be hand-written proposals in a "NOT YET ON THE SERVER"
+// block at the bottom of this file, because B1–B5 and B8 did not exist. They
+// shipped on Day 4, so the block is DELETED rather than edited — the standing
+// instruction it carried. Every shape below is now the server's own, and a
+// DTO change is a compile error here instead of a blank space in the UI.
 //
-// 🔴 When the real DTO lands in `generated.ts`, DELETE the block below and add
-// the name to the re-export list above. Do NOT edit these to match — editing
-// is how this whole file drifted two generations in the first place, and a
-// hand-written type that merely resembles the server's is worse than one that
-// obviously does not, because it looks trustworthy.
-// ═══════════════════════════════════════════════════════════════════════════
+// The proposals were close but not equal, and the differences are exactly the
+// kind that survive review when a type merely "looks right": the frontend
+// proposed `revenueRial`, the server distinguishes `grossRevenueRial` (what
+// the client was charged) from `netEarnedRial` (what the provider keeps); the
+// proposal expressed rates as percentages, the server uses basis points
+// throughout; and the proposed 7×24 `hourHeatmap` is really a densified
+// 24-bucket histogram. Rendering the proposal's shape would have shown a
+// provider their gross takings labelled as earnings.
 
-/* -------------------------- stats (B1–B3) ---------------------------- */
+export type StatsSummary = StatsSummaryResponse;
+export type StatsTimeseries = StatsTimeseriesResponse;
+export type StatsTimeseriesPoint = StatsTimeseriesPointResponse;
+export type StatsBreakdown = StatsBreakdownResponse;
+export type TopService = TopServiceResponse;
+export type ProviderClient = ProviderClientResponse;
+export type ProviderClientDetail = ProviderClientDetailResponse;
+export type ProviderNotification = NotificationResponse;
+export type NotificationTemplate = NotificationResponse['template'];
+export type KnownClient = KnownClientResponse;
+export type Deeplink = DeeplinkResponse;
+export type CredibilityTier = ProviderClientDetailResponse['credibilityTier'];
 
-export interface StatsSummary {
-  revenueRial: number;
-  bookingCount: number;
-  completedCount: number;
-  noShowCount: number;
-  cancelledCount: number;
-  newClientCount: number;
-  repeatClientCount: number;
-  averageTicketRial: number;
-  /** Percentage change against the immediately preceding window of equal
-   *  length. Null when there is no comparable prior period. */
-  revenueDeltaPercent: number | null;
-  bookingDeltaPercent: number | null;
+export interface StatsRangeQuery {
+  from?: string;
+  to?: string;
 }
 
-export interface TimeseriesPoint {
-  /** Gregorian YYYY-MM-DD, Tehran. Bucket start. */
-  date: string;
-  revenueRial: number;
-  bookingCount: number;
+export interface TimeseriesQuery extends StatsRangeQuery {
+  bucket?: StatsTimeseriesResponse['bucket'];
 }
 
-export interface StatsBreakdown {
-  topServices: {
-    serviceId: string;
-    name: string;
-    bookingCount: number;
-    revenueRial: number;
-  }[];
-  /** 7 × 24 occupancy counts, indexed [dayOfWeek][hour]. */
-  hourHeatmap: number[][];
-  noShowRatePercent: number;
-  repeatClientRatePercent: number;
-}
-
-/* --------------------------- clients (B4/B5) -------------------------- */
-
-export interface ProviderClient {
-  id: string;
-  name: string | null;
-  phone: string | null;
-  visitCount: number;
-  noShowCount: number;
-  totalSpentRial: number;
-  firstVisitAt: string | null;
-  lastVisitAt: string | null;
-}
-
-export interface ProviderClientDetail extends ProviderClient {
-  reservations: ProviderReservation[];
-  note: string | null;
-}
-
-/* ------------------------ notifications (B8) -------------------------- */
-
-export interface ProviderNotification {
-  id: string;
-  template: string;
-  title: string;
-  body: string;
-  readAt: string | null;
-  createdAt: string;
-  /** Deep-link target, e.g. a reservation id. */
-  reservationId?: string | null;
+export interface ListClientsQuery {
+  page?: number;
+  limit?: number;
+  q?: string;
+  sort?: 'recent' | 'visits' | 'spend' | 'name';
 }
