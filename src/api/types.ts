@@ -214,5 +214,5 @@ export interface ListClientsQuery {
   page?: number;
   limit?: number;
   q?: string;
-  sort?: 'recent' | 'visits' | 'spend' | 'name';
+  sort?: 'recent' | 'visits' | 'value' | 'name';
 }
