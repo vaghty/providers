@@ -1,4 +1,9 @@
-import { apiTimeToMinutes } from '@/domain/time';
+import {
+  addDays,
+  apiTimeToMinutes,
+  startOfWeek,
+  tehranDateOf,
+} from '@/domain/time';
 
 /**
  * The shapes this module reasons about, declared locally.
@@ -228,4 +233,59 @@ export function reservationTone(
     case 'cancelled_provider':
       return 'cancelled';
   }
+}
+
+/**
+ * Buckets reservations by the Tehran calendar day they start on.
+ *
+ * ── WHY ONE PASS, AND WHY IT IS NOT A MICRO-OPTIMISATION ──────────────────
+ *
+ * The month grid renders 42 cells. The obvious shape is a `.filter()` inside
+ * the cell, which is 42 passes over the month's reservations — for a busy
+ * provider, 42 × ~400. That is enough to be felt as a stutter when paging
+ * between months on the mid-range Android this app targets, and it grows with
+ * exactly the providers who matter most. One pass, then a `Map` lookup per
+ * cell, is the same code length and does not.
+ *
+ * ── AND WHY THE KEY IS A TEHRAN DAY STRING ────────────────────────────────
+ *
+ * Not `new Date(startTime).getUTCDate()`, and not a weekday derived with
+ * `getUTCDay()`. A Tehran day begins at 20:30 UTC the day before, so both
+ * report the previous day for every appointment before 03:30 local — which is
+ * to say every appointment, since salons do not open at 04:00. `tehranDateOf`
+ * is the only correct reading, and it is why this lives in `domain/` beside
+ * the rest of the timezone logic rather than inline in the component.
+ */
+export function bucketByTehranDay<T extends { startTime: string }>(
+  items: readonly T[],
+): Map<string, T[]> {
+  const byDay = new Map<string, T[]>();
+  for (const item of items) {
+    const key = tehranDateOf(new Date(item.startTime));
+    const bucket = byDay.get(key);
+    if (bucket) bucket.push(item);
+    else byDay.set(key, [item]);
+  }
+  return byDay;
+}
+
+/**
+ * The 42 day-cells of a month grid: whole weeks, Saturday-first, padded into
+ * the neighbouring months so every row is seven cells.
+ *
+ * Six rows always, rather than five when the month happens to fit. A grid
+ * that changes height between months makes the whole page jump under the
+ * thumb as the provider pages through it.
+ */
+export function monthGridDays(
+  monthStart: string,
+  monthEnd: string,
+): { date: string; inMonth: boolean }[] {
+  const firstCell = startOfWeek(monthStart);
+  const cells: { date: string; inMonth: boolean }[] = [];
+  for (let i = 0; i < 42; i += 1) {
+    const date = addDays(firstCell, i);
+    cells.push({ date, inMonth: date >= monthStart && date <= monthEnd });
+  }
+  return cells;
 }

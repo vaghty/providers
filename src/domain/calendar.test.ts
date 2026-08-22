@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bucketByTehranDay,
   hourMarks,
   layoutEvents,
+  monthGridDays,
   occupiesSlot,
   offsetRatio,
   rangesForDay,
   reservationTone,
   rulerBounds,
 } from '@/domain/calendar';
+import { endOfJalaliMonth, tehranWeekday } from '@/domain/time';
 
 const range = (startMin: number, endMin: number) => ({ startMin, endMin });
 const id = (e: { startMin: number; endMin: number }) => e;
@@ -187,5 +190,73 @@ describe('reservationTone', () => {
   it('distinguishes a missed appointment from a cancelled one', () => {
     expect(reservationTone('no_show_client')).toBe('missed');
     expect(reservationTone('cancelled_client')).toBe('cancelled');
+  });
+});
+
+describe('bucketByTehranDay', () => {
+  /**
+   * The bug this function exists to prevent. 21:00 UTC on the 24th is already
+   * 00:30 on the 25th in Tehran (+03:30), so a UTC-based bucketing files this
+   * appointment under the wrong day — and every appointment before 03:30
+   * local, which is all of them for a salon.
+   */
+  it('files an appointment under its TEHRAN day, not its UTC day', () => {
+    const buckets = bucketByTehranDay([
+      { startTime: '2026-08-24T21:00:00.000Z' },
+    ]);
+    expect([...buckets.keys()]).toEqual(['2026-08-25']);
+  });
+
+  it('groups several appointments on one day into one bucket', () => {
+    const buckets = bucketByTehranDay([
+      { startTime: '2026-08-25T06:00:00.000Z' },
+      { startTime: '2026-08-25T08:00:00.000Z' },
+      { startTime: '2026-08-26T06:00:00.000Z' },
+    ]);
+    expect(buckets.get('2026-08-25')).toHaveLength(2);
+    expect(buckets.get('2026-08-26')).toHaveLength(1);
+  });
+
+  it('returns an empty map rather than null for no appointments', () => {
+    expect(bucketByTehranDay([]).size).toBe(0);
+  });
+
+  it('preserves input order inside a bucket', () => {
+    const buckets = bucketByTehranDay([
+      { startTime: '2026-08-25T06:00:00.000Z', id: 'a' },
+      { startTime: '2026-08-25T08:00:00.000Z', id: 'b' },
+    ]);
+    expect(buckets.get('2026-08-25')?.map((r) => r.id)).toEqual(['a', 'b']);
+  });
+});
+
+describe('monthGridDays', () => {
+  it('always renders six whole weeks, so the grid never changes height', () => {
+    const cells = monthGridDays('2026-08-23', '2026-09-21');
+    expect(cells).toHaveLength(42);
+  });
+
+  it('starts on a Saturday, matching the Iranian week', () => {
+    const cells = monthGridDays('2026-08-23', '2026-09-21');
+    expect(tehranWeekday(cells[0]!.date)).toBe(6); // 6 = Saturday
+  });
+
+  it('marks padding days from the neighbouring months as outside', () => {
+    const cells = monthGridDays('2026-08-23', '2026-09-21');
+    const inMonth = cells.filter((c) => c.inMonth);
+    expect(inMonth[0]!.date).toBe('2026-08-23');
+    expect(inMonth[inMonth.length - 1]!.date).toBe('2026-09-21');
+    expect(cells.some((c) => !c.inMonth)).toBe(true);
+  });
+});
+
+describe('endOfJalaliMonth', () => {
+  it('finds the last day of a 31-day Jalali month', () => {
+    // 1405-06-01 is 2026-08-23; Shahrivar has 31 days → 1405-06-31.
+    expect(endOfJalaliMonth('2026-08-23')).toBe('2026-09-22');
+  });
+
+  it('is stable from any day inside the month', () => {
+    expect(endOfJalaliMonth('2026-09-10')).toBe(endOfJalaliMonth('2026-08-23'));
   });
 });

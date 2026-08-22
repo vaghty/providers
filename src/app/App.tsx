@@ -68,6 +68,11 @@ const ClientsPage = lazy(() =>
     default: m.ClientsPage,
   })),
 );
+const ProfilePage = lazy(() =>
+  import('@/features/profile/ProfilePage').then((m) => ({
+    default: m.ProfilePage,
+  })),
+);
 
 /**
  * Shown while a route chunk downloads. The branded mark rather than a generic
@@ -111,7 +116,7 @@ const Bookings = shell(BookingsPage);
 const Clients = shell(ClientsPage);
 const Stats = shell(() => <Placeholder title="آمار" phase="فاز ۷" />);
 const Earnings = shell(EarningsPage);
-const Profile = shell(() => <Placeholder title="پروفایل" phase="فاز ۱۰" />);
+const Profile = shell(ProfilePage);
 
 /** Detail needs the route param, so it cannot use the plain `shell()` wrapper. */
 function BookingDetail({ id }: { id: string }) {

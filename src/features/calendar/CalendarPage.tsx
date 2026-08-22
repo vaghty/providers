@@ -6,8 +6,10 @@ import { EmptyState, ErrorState } from '@/components/States';
 import { ChevronEndIcon, ChevronStartIcon, CalendarIcon } from '@/components/icons';
 import { useAgenda } from '@/features/calendar/useAgenda';
 import {
+  bucketByTehranDay,
   hourMarks,
   layoutEvents,
+  monthGridDays,
   occupiesSlot,
   offsetRatio,
   rangesForDay,
@@ -22,7 +24,12 @@ import {
   addDays,
   jalaliDayLabel,
   jalaliDayMonth,
+  jalaliDayNumber,
+  jalaliFullDate,
   minutesToTimeLabel,
+  endOfJalaliMonth,
+  jalaliMonthYear,
+  startOfJalaliMonth,
   startOfWeek,
   tehranDateOf,
   tehranMinutesOfDay,
@@ -32,7 +39,7 @@ import {
 import type { ProviderReservation } from '@/api/types';
 import { Button } from '@/ui';
 
-type View = 'day' | 'week';
+type View = 'day' | 'week' | 'month';
 
 const POLL_MS = 30_000;
 const RULER_HEIGHT_REM = 42;
@@ -73,8 +80,20 @@ export function CalendarPage() {
   const [view, setView] = useState<View>('day');
   const [anchor, setAnchor] = useState(todayInTehran());
 
-  const from = view === 'day' ? anchor : startOfWeek(anchor);
-  const to = view === 'day' ? anchor : addDays(from, 6);
+  // The month view asks for whole WEEKS, not the Jalali month, because the
+  // grid paints the padding cells from the neighbouring months too — and a
+  // booking sitting in one of those cells that renders empty reads as a lost
+  // booking. B6 refuses a range over 62 days; six weeks is 42.
+  const monthStart = startOfJalaliMonth(anchor);
+  const monthEnd = endOfJalaliMonth(anchor);
+  const from =
+    view === 'day'
+      ? anchor
+      : view === 'week'
+        ? startOfWeek(anchor)
+        : startOfWeek(monthStart);
+  const to =
+    view === 'day' ? anchor : view === 'week' ? addDays(from, 6) : addDays(from, 41);
 
   const agenda = useAgenda(from, to);
   // No realtime channel on the backend, and this screen sits open on a shop
@@ -85,15 +104,26 @@ export function CalendarPage() {
   const connectivity = useConnectivity();
   usePolling(agenda.refetch, POLL_MS, connectivity === 'online');
 
-  const days = useMemo(
-    () =>
-      view === 'day'
-        ? [from]
-        : Array.from({ length: 7 }, (_, i) => addDays(from, i)),
-    [view, from],
-  );
+  // Plain derivation, not `useMemo`: `from` is now computed through a
+  // three-way branch, and the React Compiler declines to preserve a manual
+  // memo whose dependency it cannot prove stable — skipping optimisation for
+  // the whole component. The compiler memoizes this correctly on its own.
+  const days =
+    view === 'day'
+      ? [from]
+      : Array.from({ length: 7 }, (_, i) => addDays(from, i));
 
   const step = view === 'day' ? 1 : 7;
+
+  /** Paging the month moves a whole Jalali month, not 30 days — Jalali months
+   *  are 29, 30 or 31 days long, so a fixed step drifts off the boundary
+   *  after a few pages and the header stops matching the grid. */
+  const pageMonth = (direction: 1 | -1) =>
+    setAnchor(
+      direction === 1
+        ? addDays(monthEnd, 1)
+        : startOfJalaliMonth(addDays(monthStart, -1)),
+    );
 
   return (
     <div className="flex flex-col gap-4">
@@ -103,7 +133,9 @@ export function CalendarPage() {
           <p className="mt-1 text-sm text-(--color-text-soft)">
             {view === 'day'
               ? jalaliDayLabel(from)
-              : `${jalaliDayMonth(from)} تا ${jalaliDayMonth(to)}`}
+              : view === 'month'
+                ? jalaliMonthYear(monthStart)
+                : `${jalaliDayMonth(from)} تا ${jalaliDayMonth(to)}`}
           </p>
         </div>
         <SegmentedControl<View>
@@ -113,6 +145,7 @@ export function CalendarPage() {
           segments={[
             { value: 'day', label: 'روز' },
             { value: 'week', label: 'هفته' },
+            { value: 'month', label: 'ماه' },
           ]}
         />
       </header>
@@ -122,7 +155,9 @@ export function CalendarPage() {
           size="sm"
           variant="secondary"
           aria-label="بازه قبلی"
-          onClick={() => setAnchor(addDays(anchor, -step))}
+          onClick={() =>
+            view === 'month' ? pageMonth(-1) : setAnchor(addDays(anchor, -step))
+          }
         >
           <ChevronStartIcon />
         </Button>
@@ -137,7 +172,9 @@ export function CalendarPage() {
           size="sm"
           variant="secondary"
           aria-label="بازه بعدی"
-          onClick={() => setAnchor(addDays(anchor, step))}
+          onClick={() =>
+            view === 'month' ? pageMonth(1) : setAnchor(addDays(anchor, step))
+          }
         >
           <ChevronEndIcon />
         </Button>
@@ -162,7 +199,24 @@ export function CalendarPage() {
         <Skeleton className="h-96 w-full rounded-(--radius-lg)" />
       )}
 
-      {agenda.data && (
+      {agenda.data && view === 'month' && (
+        <MonthGrid
+          monthStart={monthStart}
+          monthEnd={monthEnd}
+          reservations={agenda.data.reservations}
+          blockedDates={new Set(
+            agenda.data.exceptions
+              .filter((e) => e.type === 'day_off')
+              .map((e) => e.date),
+          )}
+          onSelectDay={(date) => {
+            setAnchor(date);
+            setView('day');
+          }}
+        />
+      )}
+
+      {agenda.data && view !== 'month' && (
         <CalendarGrid
           days={days}
           reservations={agenda.data.reservations}
@@ -435,5 +489,148 @@ function NonWorkingBands({
         />
       ))}
     </>
+  );
+}
+
+interface MonthGridProps {
+  monthStart: string;
+  monthEnd: string;
+  reservations: ProviderReservation[];
+  blockedDates: Set<string>;
+  onSelectDay: (date: string) => void;
+}
+
+/**
+ * The month at a glance: six whole weeks, Saturday-first, each cell carrying
+ * a count and a load bar rather than the appointments themselves.
+ *
+ * ── WHY COUNTS AND NOT APPOINTMENTS ───────────────────────────────────────
+ *
+ * A month cell on a phone is about 44px wide. Anything rendered inside it is
+ * either illegible or a lie by truncation — "۳ نوبت" is honest at that size
+ * and a stack of three clipped client names is not. The cell's job is to say
+ * which days are busy; tapping one switches to the day view, which is the
+ * surface that can actually show them.
+ *
+ * ── WHY OCCUPIED, NOT TOTAL ───────────────────────────────────────────────
+ *
+ * Cancelled bookings free their time. Counting them would paint a full-looking
+ * month over a week the provider could still fill, which is the opposite of
+ * what someone opens this view to find out. `occupiesSlot` is the same
+ * predicate the day and week grids use, so the three views cannot disagree
+ * about what "busy" means.
+ */
+function MonthGrid({
+  monthStart,
+  monthEnd,
+  reservations,
+  blockedDates,
+  onSelectDay,
+}: MonthGridProps) {
+  const today = todayInTehran();
+
+  // ONE pass over the month's reservations, then a Map lookup per cell —
+  // rather than 42 filters over the same array. See `bucketByTehranDay`.
+  const byDay = useMemo(
+    () => bucketByTehranDay(reservations.filter((r) => occupiesSlot(r.status))),
+    [reservations],
+  );
+
+  const cells = useMemo(
+    () => monthGridDays(monthStart, monthEnd),
+    [monthStart, monthEnd],
+  );
+
+  // The busiest day sets the scale, so the bars answer "which days are the
+  // heavy ones" rather than being measured against a number nobody has.
+  const busiest = useMemo(() => {
+    let max = 0;
+    for (const bucket of byDay.values()) max = Math.max(max, bucket.length);
+    return max;
+  }, [byDay]);
+
+  return (
+    <div className="vg-panel p-2">
+      <div
+        role="grid"
+        aria-label={strings.month.gridLabel}
+        className="grid grid-cols-7 gap-1"
+      >
+        {/* Saturday-first header. `startOfWeek` returns a Saturday, and
+            `tehranWeekday` indexes 0=Sunday, so the labels are read off the
+            actual dates rather than a hand-rolled rotation that would be one
+            place for the week to start on the wrong day. */}
+        {cells.slice(0, 7).map((cell) => (
+          <div
+            key={`h-${cell.date}`}
+            role="columnheader"
+            className="pb-1 text-center text-(length:--text-2xs) text-(--color-text-faint)"
+          >
+            {strings.weekday.short[tehranWeekday(cell.date)]}
+          </div>
+        ))}
+
+        {cells.map((cell) => {
+          const count = byDay.get(cell.date)?.length ?? 0;
+          const blocked = blockedDates.has(cell.date);
+          const isToday = cell.date === today;
+          return (
+            <button
+              key={cell.date}
+              type="button"
+              role="gridcell"
+              onClick={() => onSelectDay(cell.date)}
+              // The full sentence, because the cell's visual content is a
+              // number and a bar — neither of which reads as a date, a count
+              // or a closure to a screen reader.
+              aria-label={`${jalaliFullDate(cell.date)}${
+                blocked
+                  ? ` — ${strings.month.dayOff}`
+                  : count > 0
+                    ? ` — ${strings.month.bookingCount(faDigits(count))}`
+                    : ` — ${strings.month.noBookings}`
+              }`}
+              className={[
+                'flex min-h-14 flex-col items-center gap-1 rounded-(--radius-sm) p-1 transition-colors',
+                cell.inMonth
+                  ? 'text-(--color-text)'
+                  : 'text-(--color-text-faint)',
+                isToday
+                  ? 'ring-1 ring-(--color-accent)'
+                  : 'hover:bg-(--color-surface-sunken)',
+              ].join(' ')}
+            >
+              <span className="text-(length:--text-2xs) [font-variant-numeric:tabular-nums]">
+                {faDigits(jalaliDayNumber(cell.date))}
+              </span>
+
+              {blocked ? (
+                // A closed day is named, not merely greyed — colour alone is
+                // not a status signal, and "grey" is also what an out-of-month
+                // padding cell looks like.
+                <span className="text-(length:--text-2xs) text-(--color-text-faint)">
+                  {strings.month.dayOffShort}
+                </span>
+              ) : count > 0 ? (
+                <>
+                  <span className="text-(length:--text-2xs) font-bold [font-variant-numeric:tabular-nums]">
+                    {faDigits(count)}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="h-1 w-full rounded-full bg-(--color-accent)"
+                    style={{
+                      // Never thinner than 20%, so one booking is visible
+                      // rather than a hairline that reads as an empty day.
+                      inlineSize: `${Math.max(20, (count / Math.max(1, busiest)) * 100)}%`,
+                    }}
+                  />
+                </>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }

@@ -67,6 +67,26 @@ export function startOfWeek(date: string): string {
   return addDays(date, -sinceSaturday);
 }
 
+/**
+ * The YYYY-MM-DD of the LAST day of `date`'s Jalali month.
+ *
+ * Walked forward rather than computed, for the same reason
+ * `startOfJalaliMonth` walks backward: Jalali months are 29, 30 or 31 days
+ * depending on the month and the year, and `Intl` is the only source of truth
+ * this app allows itself. Bounded at 32 steps so a malformed input cannot
+ * spin — a month is never longer than that, so hitting the bound is a bug,
+ * not a long month.
+ */
+export function endOfJalaliMonth(date: string): string {
+  let cursor = startOfJalaliMonth(date);
+  for (let i = 0; i < 32; i += 1) {
+    const next = addDays(cursor, 1);
+    if (jalaliDayNumber(next) === 1) return cursor;
+    cursor = next;
+  }
+  return cursor;
+}
+
 /** Jalali month boundaries. Derived by walking, not by arithmetic — the
  *  Jalali month length varies and `Intl` is the only source of truth we
  *  allow ourselves (no date library). */
