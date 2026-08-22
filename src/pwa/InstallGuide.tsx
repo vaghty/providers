@@ -1,7 +1,7 @@
 import { Sheet } from '@/components/Sheet';
-import { Button } from '@/components/Button';
 import { strings } from '@/lib/strings';
 import { type Platform } from '@/pwa/platform';
+import { Button } from '@/ui';
 
 /**
  * The per-OS "add to home screen" guide.

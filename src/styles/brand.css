@@ -1,0 +1,250 @@
+/* GENERATED FILE — DO NOT EDIT.
+   
+   Written by `node tools/brand-sync.mjs` from tools/brand/mark-paths.json, which is
+   the single source for the وقتی mark across the landing site, both apps and
+   the admin panel. Edit the JSON and re-run the script; a hand-edit here is
+   caught by `yarn lint:tokens` (which runs this script with --check). */
+
+@layer components {
+  /* =================================================================
+     BRAND LOADER — the وقتی mark, animated.
+
+     Composition, in the order the eye reads it:
+       1. the whole mark breathes on a slow 2.4s cycle
+       2. the two counters pulse in sequence, 280ms apart, so they read
+          as a rhythm rather than a flash
+       3. a band of accent light sweeps up through the letterform
+
+     Only opacity and transform, so all three run on the compositor and
+     cost nothing on a mid-range Android.
+     ================================================================= */
+
+  @keyframes brand-breathe {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.035);
+    }
+  }
+
+  @keyframes brand-dot {
+    0%,
+    100% {
+      opacity: 0.25;
+      transform: scale(0.82);
+    }
+    45% {
+      opacity: 1;
+      transform: scale(1.12);
+    }
+  }
+
+  @keyframes brand-sweep {
+    from {
+      transform: translateY(115%);
+    }
+    to {
+      transform: translateY(-115%);
+    }
+  }
+
+  @keyframes brand-loader-in {
+    from {
+      opacity: 0;
+      transform: scale(0.84);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes brand-fade-in {
+    to {
+      opacity: 1;
+    }
+  }
+
+  .brand-loader {
+    display: grid;
+    place-items: center;
+    /* Never allowed to shrink: it is a fixed-size mark inside a flex column,
+       and a squashed logo is worse than an overflowing one. */
+    flex: none;
+    inline-size: var(--loader-size, 72px);
+    block-size: var(--loader-size, 72px);
+    animation: brand-breathe 2.4s var(--ease) infinite;
+  }
+
+  /* The entrance sits on the <svg>, not on .brand-loader, so it does not
+     compete with brand-breathe for the transform property. */
+  .brand-loader svg {
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+    animation: brand-loader-in 520ms var(--ease) both;
+  }
+
+  .brand-loader__body {
+    fill: var(--color-text);
+  }
+
+  .brand-loader__dot {
+    /* -bright, not --color-accent: this is a FILL, which is the one context
+       where azure-500 is allowed in light mode. As text it measures 2.57:1
+       and is banned system-wide. */
+    fill: var(--color-accent-bright);
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: brand-dot 1.15s var(--ease) infinite;
+  }
+
+  /* Dot 1's zero delay is declared rather than implied, so the offset
+     between the two is visible in one place. */
+  .brand-loader__dot--1 {
+    animation-delay: 0s;
+  }
+
+  .brand-loader__dot--2 {
+    animation-delay: 0.28s;
+  }
+
+  /* The sweep is a gradient rect clipped to the letterform. transform-box
+     keeps the percentage translate relative to the rect rather than the
+     viewBox, so the travel distance is predictable. */
+  .brand-loader__sweep {
+    transform-box: fill-box;
+    animation: brand-sweep 1.9s var(--ease) infinite;
+  }
+
+  /* Gradient stops must be styled here — an SVG presentation attribute
+     cannot resolve a var(), so `stop-color="var(--x)"` silently renders
+     black, and only on the one surface nobody screenshots. */
+  .brand-loader__stop--edge {
+    stop-color: var(--color-accent);
+    stop-opacity: 0;
+  }
+
+  .brand-loader__stop--core {
+    stop-color: var(--color-accent-strong, var(--color-accent-hover));
+    stop-opacity: 0.95;
+  }
+
+  /* =================================================================
+     BRAND LOCKUP — mark + wordmark, the link home.
+
+     Ported from the landing site's .brand rule, including the hover tilt.
+     The mark is bare rather than sitting in an accent tile: the tile was a
+     stand-in from before there was a logo, and a mark inside a coloured
+     chip reads as an app icon pasted into the page rather than as the
+     product's own signature.
+     ================================================================= */
+  .vg-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--color-text);
+  }
+
+  .vg-brand svg {
+    transition: transform 220ms var(--ease);
+  }
+
+  /* hover: hover keeps the tilt off touch devices, where :hover sticks
+     after a tap and leaves the logo permanently crooked. */
+  @media (hover: hover) {
+    .vg-brand:hover svg {
+      transform: scale(1.06) rotate(-3deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vg-brand svg,
+    .vg-brand:hover svg {
+      transform: none;
+      transition: none;
+    }
+  }
+
+  /* =================================================================
+     SPLASH — the first-load overlay.
+
+     Its markup lives in index.html, not in React, which is the entire
+     point: it must paint before the bundle is parsed. React's first
+     commit removes it.
+     ================================================================= */
+  .splash {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+    padding: 1.5rem;
+    background: var(--color-bg);
+    text-align: center;
+    transition:
+      opacity 420ms var(--ease),
+      visibility 420ms var(--ease);
+
+    /* Failsafe: if the script never runs, the overlay retires on its own
+       rather than trapping the page behind it forever. `forwards` (not
+       `backwards`) applies nothing during the delay, so the
+       attribute-driven transition below stays in control until then. */
+    animation: splash-failsafe 1ms linear 6s forwards;
+  }
+
+  @keyframes splash-failsafe {
+    to {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+  }
+
+  .splash[data-done='true'] {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .splash__word {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--color-text-faint);
+    animation: brand-fade-in 420ms var(--ease) 0.4s both;
+    opacity: 0;
+  }
+
+  /* No splash for anyone who asked for less motion — it is pure delay.
+     And the loader stops looping rather than freezing mid-pulse, which
+     would leave one counter dimmed as though it were disabled. */
+  @media (prefers-reduced-motion: reduce) {
+    .splash {
+      display: none;
+    }
+
+    .brand-loader,
+    .brand-loader svg,
+    .brand-loader__dot,
+    .brand-loader__sweep {
+      animation: none;
+    }
+
+    .brand-loader__dot {
+      opacity: 1;
+      transform: none;
+    }
+
+    .brand-loader__sweep {
+      opacity: 0;
+    }
+  }
+}

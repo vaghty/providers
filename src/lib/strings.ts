@@ -25,6 +25,88 @@ export const strings = {
     more: 'بیشتر',
   },
 
+  /**
+   * The money vocabulary.
+   *
+   * Two distinctions here are the product and must not be blurred at a call
+   * site. «ودیعه» is what the client deposited into escrow, and «ضمانت نوبت»
+   * is Vaghty's guarantee fee charged to the client on the service price —
+   * it is not provider revenue and is not deducted from the service price.
+   * And «در انتظار تسویه» (escrowed, not released) is a different thing from
+   * «قابل برداشت» (in the wallet, payable): a provider who is shown their sum
+   * as one balance and then cannot withdraw it concludes the platform is
+   * holding their money arbitrarily.
+   */
+  money: {
+    title: 'درآمد',
+    pending: 'در انتظار تسویه',
+    pendingHint:
+      'مبلغ نوبت‌هایی که انجام شده‌اند اما هنوز مهلت اعتراض مشتری تمام نشده است. این مبلغ نزد وقتی است و به‌زودی به کیف پول شما می‌آید.',
+    available: 'قابل برداشت',
+    availableHint: 'در کیف پول شما، آماده‌ی واریز در تسویه‌ی بعدی.',
+    paidOut: 'واریزشده',
+    lifetime: 'درآمد کل',
+    platformFee: 'کارمزد وقتی',
+    platformFeeHint:
+      'مجموع کارمزد و ضمانت نوبتی که وقتی روی رزروهای شما دریافت کرده است.',
+    negativeBalance: 'بدهی',
+    negativeBalanceHint:
+      'به دلیل بازگشت وجه یا جبران خسارت، موجودی کیف پول شما منفی است. تا صفر شدن آن، واریز بعدی انجام نمی‌شود.',
+
+    nextPayout: 'واریز بعدی',
+    nextPayoutNone: 'در حال حاضر مبلغی برای واریز وجود ندارد.',
+    payoutsTitle: 'تاریخچه واریز',
+    payoutsEmpty: 'هنوز واریزی انجام نشده است.',
+    payoutPeriod: (from: string, to: string) => `${from} تا ${to}`,
+    payoutStatus: { pending: 'در انتظار', paid: 'واریز شده' } as Record<
+      string,
+      string
+    >,
+
+    ledgerTitle: 'گردش کیف پول',
+    ledgerEmpty: 'هنوز تراکنشی در کیف پول شما ثبت نشده است.',
+    ledgerReason: {
+      settlement: 'تسویه نوبت',
+      payout: 'واریز به حساب',
+      refund: 'بازگشت وجه',
+      compensation: 'جبران خسارت',
+      commission: 'کارمزد وقتی',
+    } as Record<string, string>,
+
+    accountTitle: 'حساب بانکی',
+    accountNone: 'برای دریافت واریز، شماره شبا خود را ثبت کنید.',
+    accountUnverified:
+      'شبا ثبت شده اما هنوز تأیید نشده است. تا تأیید نشود، واریزی انجام نمی‌شود.',
+    accountVerified: 'تأیید شده',
+    ibanLabel: 'شماره شبا',
+    ibanPlaceholder: 'IR۰۰۰۰۰۰۰۰۰۰۰۰۰۰۰۰۰۰۰۰۰۰',
+    ibanHint: 'شبا باید به نام خودتان باشد؛ حساب شخص دیگری تأیید نمی‌شود.',
+    nationalCodeLabel: 'کد ملی',
+    nationalCodePlaceholder: '۰۰۱۲۳۴۵۶۷۸',
+    nationalCodeHint: 'برای تطبیق نام صاحب حساب با هویت شما لازم است.',
+    accountSave: 'ثبت شبا',
+    accountVerify: 'تأیید حساب',
+    accountVerifying: 'در حال تأیید…',
+    accountOwner: 'صاحب حساب',
+    accountBank: 'بانک',
+    accountSaved: 'شماره شبا ثبت شد.',
+    accountVerifiedToast: 'حساب بانکی شما تأیید شد.',
+
+    /* The remainder — the part paid at the chair. */
+    remainderTitle: 'باقی‌مانده',
+    remainderPending: 'پرداخت‌نشده',
+    remainderPaidOnline: 'آنلاین پرداخت شد',
+    remainderSettledOffline: 'نقدی دریافت شد',
+    remainderWaived: 'بخشیده شد',
+    remainderNotDue: 'باقی‌مانده‌ای ندارد',
+    requestSettlement: 'درخواست پرداخت آنلاین',
+    requestSettlementDone: 'لینک پرداخت برای مشتری ارسال شد.',
+    markSettledOffline: 'نقدی دریافت کردم',
+    markSettledOfflineDone: 'ثبت شد.',
+    markSettledOfflineConfirm:
+      'تأیید می‌کنید که باقی‌مانده را نقدی از مشتری دریافت کرده‌اید؟ این کار قابل بازگشت نیست.',
+  },
+
   common: {
     save: 'ذخیره',
     saving: 'در حال ذخیره…',
@@ -267,7 +349,7 @@ export const strings = {
 
   weekday: {
     // Indexed 0 = Sunday … 6 = Saturday, matching the backend's dayOfWeek and
-    // lib/time.ts `tehranWeekday`.
+    // domain/time.ts `tehranWeekday`.
     long: [
       'یکشنبه',
       'دوشنبه',

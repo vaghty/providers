@@ -15,7 +15,7 @@ import {
   tehranMinutesOfDay,
   tehranTimeLabel,
   todayInTehran,
-} from '@/lib/time';
+} from '@/domain/time';
 
 describe('tehranDateOf', () => {
   it('returns a Gregorian YYYY-MM-DD, not a Jalali one — API params are Gregorian', () => {

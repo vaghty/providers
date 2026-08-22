@@ -1,25 +1,24 @@
 import { Link } from 'wouter';
-import { Card, CardTitle } from '@/components/Card';
-import { Button } from '@/components/Button';
 import { Skeleton } from '@/components/Skeleton';
 import { EmptyState, ErrorState } from '@/components/States';
 import { StatusChip } from '@/components/StatusChip';
 import { CalendarIcon, CopyIcon, PlusIcon } from '@/components/icons';
 import { useToast } from '@/components/Toast';
 import { useAgenda } from '@/features/calendar/useAgenda';
-import { occupiesSlot } from '@/features/calendar/calendarMath';
+import { occupiesSlot } from '@/domain/calendar';
 import { useSession } from '@/auth/session';
 import { usePolling } from '@/lib/usePolling';
 import { useConnectivity } from '@/lib/useConnectivity';
 import { usePlatformConfig } from '@/lib/usePlatformConfig';
 import { PaymentsDisabledNotice } from '@/components/PaymentsDisabledNotice';
 import { useNow } from '@/lib/useNow';
-import { formatCount, formatToman } from '@/lib/format';
+import { formatCount, formatToman } from '@/domain/money';
 import { strings } from '@/lib/strings';
-import { jalaliDayLabel, tehranTimeLabel, todayInTehran } from '@/lib/time';
+import { jalaliDayLabel, tehranTimeLabel, todayInTehran } from '@/domain/time';
 import { CLIENTS_BASE_URL } from '@/lib/env';
 import { STATUS_TONE } from '@/features/bookings/statusTone';
 import type { ProviderReservation } from '@/api/types';
+import { Button, Card, CardTitle } from '@/ui';
 
 export function HomePage() {
   const { provider } = useSession();
@@ -64,22 +63,22 @@ export function HomePage() {
         <StatTile
           label="نوبت‌های امروز"
           value={formatCount(active.length)}
-          loading={agenda.loading && !agenda.data}
+          busy={agenda.loading && !agenda.data}
         />
         <StatTile
           label="باقی‌مانده"
           value={formatCount(upcoming.length)}
-          loading={agenda.loading && !agenda.data}
+          busy={agenda.loading && !agenda.data}
         />
         <StatTile
           label="درآمد امروز"
           value={formatToman(earnedRial)}
-          loading={agenda.loading && !agenda.data}
+          busy={agenda.loading && !agenda.data}
         />
       </div>
 
       {next && (
-        <Card glass>
+        <Card accent>
           <CardTitle>نوبت بعدی</CardTitle>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -170,16 +169,16 @@ export function HomePage() {
 function StatTile({
   label,
   value,
-  loading,
+  busy,
 }: {
   label: string;
   value: string;
-  loading: boolean;
+  busy: boolean;
 }) {
   return (
     <div className="vg-glass rounded-(--radius-lg) px-4 py-3.5">
       <p className="text-xs text-(--color-text-soft)">{label}</p>
-      {loading ? (
+      {busy ? (
         <Skeleton className="mt-1.5 h-6 w-20" />
       ) : (
         <p className="vg-num mt-1 text-xl font-bold">{value}</p>

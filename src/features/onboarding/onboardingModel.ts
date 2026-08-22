@@ -44,6 +44,35 @@ export function isPlaceholderUsername(
   return username === `provider-${phone.replace(/\D/g, '')}`;
 }
 
+/**
+ * Signup also seeds a placeholder DISPLAY NAME — `User 1234`, the last four
+ * digits of the phone — because that column is NOT NULL too.
+ *
+ * ── THE BUG THIS FIXES ────────────────────────────────────────────────────
+ *
+ * The identity step used to test `Boolean(provider.displayName?.trim())`,
+ * which is written as though the server sends `null` for a name that has not
+ * been chosen. It never does: the column cannot hold null, so the placeholder
+ * is always a non-empty string and the check was always true. Every
+ * freshly-registered provider was therefore treated as having finished the
+ * identity step, and the wizard skipped straight past "what is your salon
+ * called" — leaving them live on the platform as «User 4567».
+ *
+ * The hand-written API types said `displayName: string | null`, which is what
+ * hid it. Generating the types from the server's own document made it a
+ * compile error.
+ *
+ * Mirrors `ProviderRepository.createVerified` on the backend — duplicated
+ * rather than imported because the apps are separate repos, and pinned by a
+ * test so drift is caught rather than discovered.
+ */
+export function isPlaceholderDisplayName(
+  displayName: string,
+  phone: string,
+): boolean {
+  return displayName === `User ${phone.slice(-4)}`;
+}
+
 export interface OnboardingInput {
   provider: Provider;
   services: Service[];
@@ -54,7 +83,15 @@ export function isStepComplete(step: StepId, input: OnboardingInput): boolean {
   const { provider, services, workingHours } = input;
   switch (step) {
     case 'identity':
-      return Boolean(provider.displayName?.trim() && provider.category);
+      // `category` is NOT NULL with a default of 'other' on the server, so its
+      // presence proves nothing either — 'other' is exactly what a provider
+      // who has not chosen gets. Both fields have to be checked against what
+      // signup seeds, not against emptiness.
+      return (
+        provider.displayName.trim().length > 0 &&
+        !isPlaceholderDisplayName(provider.displayName, provider.phone) &&
+        provider.category !== 'other'
+      );
     case 'username':
       return !isPlaceholderUsername(provider.username, provider.phone);
     case 'services':

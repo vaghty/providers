@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { Button } from '@/components/Button';
 import { Input } from '@/components/Field';
 import { OTP_CODE_LENGTH, useOtpFlow } from '@/features/auth/useOtpFlow';
-import { faDigits, formatCountdown, formatPhone } from '@/lib/format';
+import { faDigits, formatCountdown, formatPhone } from '@/domain/money';
 import { strings } from '@/lib/strings';
+import { Button } from '@/ui';
 
 export function LoginPage() {
   const flow = useOtpFlow();
@@ -72,7 +72,7 @@ export function LoginPage() {
             type="submit"
             block
             size="lg"
-            loading={flow.submitting}
+            busy={flow.submitting}
             className="mt-4"
           >
             {flow.step === 'phone' ? strings.auth.sendCode : strings.auth.verify}

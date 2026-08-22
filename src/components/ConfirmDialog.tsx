@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { Button } from '@/components/Button';
 import { Sheet } from '@/components/Sheet';
+import { Button } from '@/ui';
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -12,7 +12,7 @@ export interface ConfirmDialogProps {
   confirmLabel: string;
   cancelLabel?: string;
   destructive?: boolean;
-  loading?: boolean;
+  busy?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -24,7 +24,7 @@ export function ConfirmDialog({
   confirmLabel,
   cancelLabel = 'انصراف',
   destructive = false,
-  loading = false,
+  busy = false,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -37,12 +37,12 @@ export function ConfirmDialog({
         <Button
           variant={destructive ? 'danger' : 'primary'}
           onClick={onConfirm}
-          loading={loading}
+          busy={busy}
           block
         >
           {confirmLabel}
         </Button>
-        <Button variant="secondary" onClick={onCancel} disabled={loading} block>
+        <Button variant="secondary" onClick={onCancel} disabled={busy} block>
           {cancelLabel}
         </Button>
       </div>

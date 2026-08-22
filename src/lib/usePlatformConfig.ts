@@ -15,7 +15,14 @@ export function usePlatformConfig(): {
   config: PlatformConfig | null;
   paymentsEnabled: boolean;
 } {
-  const state = useFetch<PlatformConfig>((signal) => getPlatformConfig(signal));
+  // Cached for a minute rather than revalidated on every mount: platform
+  // config changes when an admin edits a setting, not between two screens of
+  // one session, and this hook is mounted by most of the app.
+  const state = useFetch<PlatformConfig>(
+    'public/config',
+    (signal) => getPlatformConfig(signal),
+    { staleMs: 60_000 },
+  );
   return {
     config: state.data,
     paymentsEnabled: state.data?.paymentsEnabled ?? true,

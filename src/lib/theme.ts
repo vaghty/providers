@@ -11,8 +11,8 @@ export const THEME_STORAGE_KEY = 'vaghty.p.theme';
 
 /** Browser-chrome color per theme; mirrors --color-bg in theme.css. */
 const THEME_COLOR: Record<ResolvedTheme, string> = {
-  light: '#f6f9fb',
-  dark: '#05081a',
+  light: '#f6f8fc',
+  dark: '#0a0d14',
 };
 
 const DARK_QUERY = '(prefers-color-scheme: dark)';

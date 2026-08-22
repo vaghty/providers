@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { Button } from '@/components/Button';
 import { AlertIcon } from '@/components/icons';
+import { Button } from '@/ui';
 
 export interface EmptyStateProps {
   title: string;

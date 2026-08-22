@@ -1,4 +1,4 @@
-import { Card } from '@/components/Card';
+import { Card } from '@/ui';
 
 /** Temporary stand-in for a route whose phase has not been built yet.
  *  Names the phase so an unfinished screen is self-documenting. */

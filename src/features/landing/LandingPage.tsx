@@ -1,8 +1,9 @@
 import { Link } from 'wouter';
-import { Button } from '@/components/Button';
 import { TrustSeal } from '@/components/TrustSeal';
 import { strings } from '@/lib/strings';
 import { toggleTheme, useTheme } from '@/lib/theme';
+import { Button } from '@/ui';
+import { BrandMark } from '@/components/BrandMark';
 import {
   CalendarIcon,
   ChartIcon,
@@ -65,11 +66,14 @@ export function LandingPage() {
 
       <header className="sticky top-0 z-20">
         <div className="vg-glass mx-auto mt-3 flex w-[min(64rem,calc(100%-1.5rem))] items-center justify-between gap-3 rounded-full px-4 py-2.5">
-          <span className="flex items-baseline gap-2">
-            <span className="text-lg font-bold text-(--color-accent)">
-              {strings.brand.name}
-            </span>
-            <span className="hidden text-xs text-(--color-text-faint) sm:inline">
+          {/* The mark, matching the landing site and the authenticated shell.
+              This is the first Vaghty surface a provider sees — an
+              accent-coloured word here and a logo everywhere else reads as two
+              different products. */}
+          <span className="vg-brand text-lg">
+            <BrandMark size={1.4} />
+            {strings.brand.name}
+            <span className="hidden text-xs font-normal text-(--color-text-faint) sm:inline">
               برای متخصص‌ها
             </span>
           </span>

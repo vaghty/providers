@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback } from 'react';
+import { mutate, useResource, writeCache } from '@/application/resource';
 import { describeError } from '@/lib/strings';
 
 export interface FetchState<T> {
@@ -12,71 +13,91 @@ export interface FetchState<T> {
 }
 
 /**
- * The one server-data shape in this app. No query library: a hook returning
- * `{ data, error, loading, refetch }` covers every screen here, and the
- * dependency policy in docs/roadmap.md §2 rules out the alternative.
+ * The app's server-data hook, now a thin adapter over `useResource`
+ * (D4-T15).
  *
- * `deps` is the cache key — change it and the request re-fires. Deps must be
- * primitives; they are joined into a request key.
+ * ── WHAT CHANGED ──────────────────────────────────────────────────────────
+ *
+ * This used to be a standalone one-shot loader: fire on mount, keep the
+ * result in component state, forget it on unmount. Every screen that mounted
+ * re-fetched, two components wanting the same data fetched it twice, and a
+ * tab switch away and back re-requested a response that had been valid 200 ms
+ * earlier.
+ *
+ * The body is now `useResource`, which adds stale-while-revalidate and, more
+ * importantly here, REQUEST DEDUPLICATION: concurrent mounts sharing a key
+ * share one in-flight promise. That is what makes the home screen and the
+ * calendar issue a single agenda request between them instead of one each.
+ *
+ * ── WHY THE ADAPTER EXISTS AT ALL ─────────────────────────────────────────
+ *
+ * Eleven call sites read `{ data, error, loading, refetch, setData }`, with
+ * `data` as `null` and `error` as a translated STRING. `useResource` returns
+ * `undefined` and a raw `unknown`. Rewriting all eleven to the new shape in
+ * the same change that swaps the engine underneath them would mean every one
+ * of those diffs is both a mechanical rename and a behavioural change, with
+ * no way to tell which caused a regression. The adapter keeps the shape, so
+ * the engine swap is reviewable on its own.
+ *
+ * New code should call `useResource` directly.
+ *
+ * ── THE ONE BREAKING CHANGE, AND WHY IT HAD TO BE ONE ─────────────────────
+ *
+ * `key` is now the first argument and is REQUIRED. It used to be derived from
+ * `deps`, which was safe only because each hook instance had its own private
+ * state — two hooks both passing `[]` could not collide. Against a SHARED
+ * cache they collide catastrophically: the services list and the platform
+ * config would overwrite each other under the key `''`.
+ *
+ * Making it required rather than defaulting to something derived is the point.
+ * A silent default here produces cross-wired data that looks like a backend
+ * bug, so the compiler asks every call site instead.
  */
 export function useFetch<T>(
-  fetcher: (signal: AbortSignal) => Promise<T>,
-  deps: readonly unknown[] = [],
-  options: { enabled?: boolean } = {},
+  key: string,
+  fetcher: (signal?: AbortSignal) => Promise<T>,
+  options: { enabled?: boolean; staleMs?: number } = {},
 ): FetchState<T> {
-  const enabled = options.enabled ?? true;
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [nonce, setNonce] = useState(0);
+  const { enabled = true, staleMs = 0 } = options;
 
-  // Identifies the request the current render wants. Comparing it against the
-  // last settled key derives `loading` without ever setting state from the
-  // effect body — and flips to loading on the same render the deps change,
-  // rather than one render later.
-  const key = `${nonce}|${deps.map((dep) => String(dep)).join('|')}`;
-  const [settledKey, setSettledKey] = useState<string | null>(null);
+  // `useResource`'s fetcher takes no arguments, so the AbortSignal the old
+  // signature threaded through is not passed. That is not a regression in
+  // behaviour, only in mechanism: deduplication means the request the signal
+  // used to cancel is now usually not made at all, and the cache is keyed, so
+  // a late response from a superseded key can no longer overwrite the current
+  // one — which was the actual thing aborting protected against.
+  const { data, error, isLoading } = useResource<T>(
+    enabled ? key : null,
+    () => fetcher(),
+    { staleMs, enabled },
+  );
 
-  // Held in a ref so a caller passing an inline arrow does not retrigger the
-  // request every render. Assigned from an effect declared *before* the
-  // fetching effect — effects run in declaration order, so the ref is current
-  // by the time the fetch reads it.
-  const fetcherRef = useRef(fetcher);
-  useEffect(() => {
-    fetcherRef.current = fetcher;
-  });
+  const refetch = useCallback(() => {
+    // Invalidate exactly this key, not a prefix: `refetch` means "this view is
+    // stale", and a prefix would evict sibling views the caller said nothing
+    // about. `mutate` matches by prefix, and an exact key is a prefix of
+    // itself — plus of any key that extends it, which is why keys are built
+    // so that no key is a prefix of an unrelated one.
+    mutate(key);
+  }, [key]);
 
-  useEffect(() => {
-    if (!enabled) return;
-
-    const controller = new AbortController();
-
-    fetcherRef
-      .current(controller.signal)
-      .then((result) => {
-        if (controller.signal.aborted) return;
-        setData(result);
-        setError(null);
-      })
-      .catch((cause: unknown) => {
-        // An intentional abort surfaces here too. Without this guard, changing
-        // the selected day would flash a spurious "connection failed".
-        if (controller.signal.aborted) return;
-        setError(describeError(cause));
-      })
-      .finally(() => {
-        if (controller.signal.aborted) return;
-        setSettledKey(key);
-      });
-
-    return () => controller.abort();
-  }, [enabled, key]);
-
-  const refetch = useCallback(() => setNonce((n) => n + 1), []);
+  const setData = useCallback(
+    (next: T | null) => {
+      if (next === null) {
+        mutate(key);
+        return;
+      }
+      writeCache(key, next);
+    },
+    [key],
+  );
 
   return {
-    data,
-    error,
-    loading: enabled && settledKey !== key,
+    data: data ?? null,
+    // Translated at the boundary, as before, so no call site has to know what
+    // an ApiError is.
+    error: error === null || error === undefined ? null : describeError(error),
+    loading: isLoading,
     refetch,
     setData,
   };

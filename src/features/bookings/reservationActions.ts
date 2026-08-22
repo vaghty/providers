@@ -1,4 +1,7 @@
-import type { ReservationStatus } from '@/api/types';
+import type {
+  ProviderReservationMoneyResponse,
+  ReservationStatus,
+} from '@/api/types';
 
 /**
  * Which actions a provider may take on a reservation, and why not when not.
@@ -110,34 +113,108 @@ export function outcomeWindowRemainingMs(
   return remaining > 0 ? remaining : 0;
 }
 
-export interface MoneyBreakdown {
+/**
+ * A booking's money, from the provider's side.
+ *
+ * ── WHAT THIS REPLACES ────────────────────────────────────────────────────
+ *
+ * The previous version modelled a flat 50,000 Toman platform fee charged to
+ * the client on top of the service price, with the provider keeping 100% of
+ * the price. That product no longer exists. Under the deposit model the
+ * client pays a deposit plus «ضمانت نوبت» up front into escrow, owes the
+ * remainder at the chair, and Vaghty takes a percentage commission out of
+ * escrow — but only on a client's first Vaghty-sourced booking.
+ *
+ * The old helper is not adapted, it is replaced: every field it had described
+ * a movement of money that does not happen.
+ *
+ * ── THE ONE THING A PROVIDER ACTUALLY WANTS TO KNOW ───────────────────────
+ *
+ * "How much of this is mine, and when?" That splits in two, and both halves
+ * have to be on screen:
+ *
+ *   fromEscrowRial   what the platform will pay out — the deposit less
+ *                    commission. Real money, already collected, arriving at
+ *                    the next payout run.
+ *   atChairRial      what the client still owes in person. Real money, but
+ *                    the platform never touches it and never guarantees it.
+ *
+ * Showing only their sum would tell a provider they are owed a figure that
+ * partly depends on the client turning up.
+ */
+export interface ProviderMoneyView {
   servicePriceRial: number;
-  bookingFeeRial: number;
-  /** What the client paid in total: service + platform fee. */
-  clientTotalRial: number;
-  /** What the provider receives — the full service price. The fee is charged
-   *  on top, to the client, never deducted from the provider's share. */
-  providerReceivesRial: number;
+  /** In escrow now: what the client deposited. */
+  depositRial: number;
+  /**
+   * «ضمانت نوبت» — the client's guarantee fee. Shown because it is on the
+   * client's receipt and providers get asked about it, and labelled as going
+   * to Vaghty because it is not, and never was, provider revenue.
+   */
+  guaranteeFeeRial: number;
+  /** Still owed in person. */
+  atChairRial: number;
+  /** Commission Vaghty takes from escrow. Zero on most bookings. */
+  commissionRial: number;
+  commissionApplies: boolean;
+  /** The provider's share of escrow: deposit less commission. */
+  fromEscrowRial: number;
+  /** fromEscrow + atChair — the provider's total, if the client attends. */
+  providerTotalRial: number;
+  /** True once escrow has been released and the books closed. */
+  settled: boolean;
+  /**
+   * What a PROVIDER-fault cancellation costs, on top of refunding the client
+   * in full including the guarantee fee. Charged to the provider's wallet,
+   * which is why that wallet may go negative.
+   */
+  cancellationCostRial: number;
   isFree: boolean;
 }
 
 /**
- * Splits a reservation into the lines the detail screen must show separately.
+ * Derives the provider's view from the server's money block.
  *
- * The 50,000 fee is never folded into the service price — that rule is what
- * makes the "you keep the full service price" proposition verifiable rather
- * than merely asserted (docs/design-system.md, grep-enforced).
+ * Every input is a snapshot taken at hold time, so this stays correct for an
+ * old booking after an admin changes the platform's rates — which is the
+ * whole reason those values are columns on the reservation rather than a
+ * second settings lookup.
+ *
+ * Once settlement has run, the settled figures are used verbatim instead of
+ * being recomputed: the ledger is the authority on what actually moved, and a
+ * recomputation that disagreed with it by one Rial would be a support ticket.
  */
-export function moneyBreakdown(
-  totalPriceRial: number,
-  bookingFeeRial: number | undefined,
-): MoneyBreakdown {
-  const fee = bookingFeeRial ?? 0;
+export function providerMoneyView(
+  money: ProviderReservationMoneyResponse,
+): ProviderMoneyView {
+  const settled = money.settlementSettledAt != null;
+
+  const commissionRial = settled
+    ? (money.settlementPlatformFeeRial ?? 0)
+    : money.commissionApplies
+      ? Math.round((money.totalPriceRial * money.commissionRateBp) / 10_000)
+      : 0;
+
+  const fromEscrowRial = settled
+    ? (money.settlementProviderPayableRial ?? 0)
+    : Math.max(0, money.depositRial - commissionRial);
+
   return {
-    servicePriceRial: totalPriceRial,
-    bookingFeeRial: fee,
-    clientTotalRial: totalPriceRial + fee,
-    providerReceivesRial: totalPriceRial,
-    isFree: totalPriceRial === 0,
+    servicePriceRial: money.totalPriceRial,
+    depositRial: money.depositRial,
+    guaranteeFeeRial: money.guaranteeFeeRial,
+    atChairRial: money.remainderRial,
+    commissionRial,
+    commissionApplies: money.commissionApplies,
+    fromEscrowRial,
+    providerTotalRial: fromEscrowRial + money.remainderRial,
+    settled,
+    cancellationCostRial:
+      money.depositRial +
+      money.guaranteeFeeRial +
+      Math.round(
+        (money.totalPriceRial * money.providerCompensationRateBp) / 10_000,
+      ),
+    isFree: money.totalPriceRial === 0,
   };
 }

@@ -3,12 +3,17 @@
  * rationale; this is the providers counterpart and differs only in naming and
  * palette.
  *
- * The colours here track what this app actually ships — the blue ramp in
- * `src/styles/theme.css`. docs/brand-asset-generation.md records a decision to
- * unify both surfaces on indigo `#4f46e5`, but that is a full theme repaint
- * (roadmap §8 open decision 1, "do not act during this build"). Shipping the
- * indigo here first would mean an installed icon and splash screen that clash
- * with the blue UI they open into, so this stays blue until the repaint lands.
+ * The colours here track what this app actually ships — now the Vaghty Token
+ * Standard's azure ramp in `src/styles/theme.css`.
+ *
+ * This file used to carry the cerulean `#0077b6` with a note that it would
+ * "stay blue until the repaint lands", because shipping a different palette
+ * here first would mean an installed icon and splash screen that clash with
+ * the UI they open into. THE REPAINT HAS LANDED — providers on 2026-08-21
+ * (D2-T10), customers the same day (D3-T09) — so these are the azure values,
+ * and both apps' manifests now agree with each other and with the landing
+ * site. The retired note is kept in this paragraph rather than deleted, so
+ * the next person can see the constraint was satisfied rather than forgotten.
  */
 
 interface ManifestIcon {
@@ -45,8 +50,8 @@ export const manifest: WebManifest = {
   scope: '/',
   display: 'standalone',
   orientation: 'portrait',
-  theme_color: '#0077b6',
-  background_color: '#f6f9fb',
+  theme_color: '#005385',
+  background_color: '#f6f8fc',
   icons: [
     {
       src: '/icons/icon-192.png',

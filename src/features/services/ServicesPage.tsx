@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Button } from '@/components/Button';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { EmptyState, ErrorState } from '@/components/States';
 import { Skeleton } from '@/components/Skeleton';
@@ -17,14 +16,17 @@ import { useFetch } from '@/lib/useFetch';
 import { usePlatformConfig } from '@/lib/usePlatformConfig';
 import { PaymentsDisabledNotice } from '@/components/PaymentsDisabledNotice';
 import { describeError, strings } from '@/lib/strings';
-import { formatDuration, formatToman } from '@/lib/format';
+import { formatDuration, formatToman } from '@/domain/money';
 import { useSession } from '@/auth/session';
 import type { CreateServicePayload, Service } from '@/api/types';
+import { Button } from '@/ui';
 
 export function ServicesPage() {
   const toast = useToast();
   const { reloadProvider } = useSession();
-  const state = useFetch<Service[]>((signal) => listServices(signal));
+  const state = useFetch<Service[]>('providers/me/services', (signal) =>
+    listServices(signal),
+  );
   const { paymentsEnabled } = usePlatformConfig();
   const [editing, setEditing] = useState<Service | null>(null);
   const [creating, setCreating] = useState(false);
@@ -142,7 +144,7 @@ export function ServicesPage() {
 
       {inactive.length > 0 && (
         <section className="mt-2">
-          <h2 className="vg-card-title">غیرفعال</h2>
+          <h2 className="vg-card__eyebrow">غیرفعال</h2>
           <ul className="flex flex-col gap-2">
             {inactive.map((service) => (
               <ServiceRow
@@ -186,7 +188,7 @@ export function ServicesPage() {
         }
         confirmLabel="غیرفعال کن"
         destructive
-        loading={saving}
+        busy={saving}
         onConfirm={() => void confirmDelete()}
         onCancel={() => setPendingDelete(null)}
       />

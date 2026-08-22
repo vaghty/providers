@@ -7,7 +7,7 @@ import {
   rangesForDay,
   reservationTone,
   rulerBounds,
-} from '@/features/calendar/calendarMath';
+} from '@/domain/calendar';
 
 const range = (startMin: number, endMin: number) => ({ startMin, endMin });
 const id = (e: { startMin: number; endMin: number }) => e;

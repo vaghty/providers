@@ -1,5 +1,20 @@
-import type { PutWorkingHoursPayload, WorkingHoursDay } from '@/api/types';
-import { apiTimeToMinutes, minutesToApiTime } from '@/lib/time';
+import { apiTimeToMinutes, minutesToApiTime } from '@/domain/time';
+import type { WorkingHoursDay } from '@/domain/calendar';
+
+/**
+ * The shapes this module reasons about, declared locally.
+ *
+ * `domain/` is the layer that must not know an HTTP client exists — that is
+ * what makes its rules testable without one and what stops a DTO change
+ * rippling into pure arithmetic. The API responses happen to be shaped like
+ * these, and structural typing means they satisfy the parameters with no
+ * adapter, but the dependency runs from the caller inwards, never outwards.
+ */
+
+/** The flat shape the schedule endpoint accepts. */
+export interface PutWorkingHoursPayload {
+  ranges: { dayOfWeek: number; startTime: string; endTime: string }[];
+}
 
 /**
  * Pure model behind the weekly-hours editor. React-free and fetch-free so the
@@ -8,7 +23,7 @@ import { apiTimeToMinutes, minutesToApiTime } from '@/lib/time';
  * after a failed PUT is a poor way to learn.
  *
  * `dayOfWeek` is 0 = Sunday … 6 = Saturday, matching both the backend and
- * `tehranWeekday` in lib/time.ts.
+ * `tehranWeekday` in domain/time.ts.
  */
 
 export interface DraftRange {

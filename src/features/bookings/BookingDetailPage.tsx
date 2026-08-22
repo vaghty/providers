@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'wouter';
-import { Button } from '@/components/Button';
-import { Card, CardTitle } from '@/components/Card';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Textarea } from '@/components/Field';
 import { Sheet } from '@/components/Sheet';
 import { Skeleton } from '@/components/Skeleton';
 import { ErrorState } from '@/components/States';
 import { StatusChip } from '@/components/StatusChip';
+import { RemainderCard } from '@/features/bookings/RemainderCard';
 import { useToast } from '@/components/Toast';
 import {
   CheckIcon,
@@ -19,16 +18,18 @@ import { cancelReservation, getReservation, recordOutcome } from '@/api/provider
 import { useFetch } from '@/lib/useFetch';
 import { useNow } from '@/lib/useNow';
 import { describeError, strings } from '@/lib/strings';
-import { formatDuration, formatPhone, formatToman } from '@/lib/format';
-import { tehranDateTimeLabel, tehranTimeLabel } from '@/lib/time';
+import { formatDuration, formatPhone, formatToman } from '@/domain/money';
+import { tehranDateTimeLabel, tehranTimeLabel } from '@/domain/time';
 import { STATUS_TONE } from '@/features/bookings/statusTone';
 import {
   canCancel,
   canRecordOutcome,
   canSeeClientPhone,
-  moneyBreakdown,
+  providerMoneyView,
 } from '@/features/bookings/reservationActions';
+import type { ProviderReservationMoneyResponse } from '@/api/types';
 import type { ReservationDetail } from '@/api/types';
+import { Button, Card, CardTitle, MoneyBreakdown } from '@/ui';
 
 const REASON_MIN = 10;
 const REASON_MAX = 1000;
@@ -38,8 +39,8 @@ export function BookingDetailPage({ id }: { id: string }) {
   // useNow yields a timestamp; the action rules take Dates.
   const nowMs = useNow(30_000);
   const state = useFetch<ReservationDetail>(
+    `reservations/${id}`,
     (signal) => getReservation(id, signal),
-    [id],
   );
   const [busy, setBusy] = useState(false);
   const [confirmOutcome, setConfirmOutcome] = useState<
@@ -103,7 +104,11 @@ export function BookingDetailPage({ id }: { id: string }) {
 
   const end = new Date(booking.endTime);
   const now = new Date(nowMs);
-  const money = moneyBreakdown(booking.totalPriceRial, booking.bookingFeeRial);
+  // The provider's money block is only present on a provider-scoped
+  // response; the union in the DTO also covers the client shape.
+  const money = providerMoneyView(
+    booking.money as ProviderReservationMoneyResponse,
+  );
   const outcome = canRecordOutcome(booking.status, end, now);
   const cancellable = canCancel(booking.status);
   const clientPhone = canSeeClientPhone(booking.status)
@@ -142,29 +147,50 @@ export function BookingDetailPage({ id }: { id: string }) {
             شده است.
           </p>
         ) : (
-          <dl className="flex flex-col gap-2 text-sm">
-            <Row label="قیمت خدمت" value={formatToman(money.servicePriceRial)} />
-            {/* The fee is always its own line — never folded into the service
-                price. That rule is what makes "you keep the full service
-                price" verifiable rather than merely asserted. */}
-            <Row
-              label="کارمزد وقتی (از مشتری)"
-              value={formatToman(money.bookingFeeRial)}
-              muted
+          <>
+            {/* Two separate figures, deliberately. What Vaghty holds and will
+                pay out is money already collected; what is owed at the chair
+                depends on the client turning up. Their sum would tell the
+                provider they are owed something the platform does not
+                guarantee. */}
+            <MoneyBreakdown
+              lines={[
+                { label: 'قیمت خدمت', rial: money.servicePriceRial },
+                { label: 'ودیعه نزد وقتی', rial: money.depositRial },
+                {
+                  label: money.commissionApplies
+                    ? 'کارمزد وقتی (اولین رزرو این مشتری)'
+                    : 'کارمزد وقتی',
+                  rial: money.commissionRial,
+                  kind: 'debit',
+                },
+                {
+                  label: money.settled
+                    ? 'تسویه‌شده به شما'
+                    : 'سهم شما از ودیعه',
+                  rial: money.fromEscrowRial,
+                  kind: 'total',
+                  hideWhenZero: false,
+                },
+              ]}
+              note={
+                money.atChairRial > 0
+                  ? `${formatToman(money.atChairRial)} را مشتری هنگام مراجعه مستقیماً به شما پرداخت می‌کند.`
+                  : 'مشتری کل مبلغ را از قبل پرداخت کرده است.'
+              }
             />
-            <Row
-              label="پرداخت مشتری"
-              value={formatToman(money.clientTotalRial)}
-              muted
-            />
-            <div className="mt-1 border-t border-(--color-hair) pt-2">
-              <Row
-                label="سهم شما"
-                value={formatToman(money.providerReceivesRial)}
-                strong
-              />
-            </div>
-          </dl>
+
+            {/* Guarantee fee is the client's, not the provider's. Named
+                explicitly because providers get asked about it and the honest
+                answer is "that one is Vaghty's, not mine". */}
+            {money.guaranteeFeeRial > 0 && (
+              <p className="mt-2 text-xs text-(--color-text-soft)">
+                مشتری {formatToman(money.guaranteeFeeRial)} هم بابت «ضمانت
+                نوبت» به وقتی پرداخت کرده است. این مبلغ سهم شما نیست و از مبلغ
+                خدمت کسر نمی‌شود.
+              </p>
+            )}
+          </>
         )}
       </Card>
 
@@ -225,14 +251,19 @@ export function BookingDetailPage({ id }: { id: string }) {
         )}
       </Card>
 
-      {booking.cancellationReason && (
-        <Card>
-          <CardTitle>دلیل لغو</CardTitle>
-          <p className="text-sm text-(--color-text-soft)">
-            {booking.cancellationReason}
-          </p>
-        </Card>
-      )}
+      {/* There is deliberately no "reason for cancellation" card.
+          `reservations.cancellation_reason` exists, but the server documents
+          it as never surfaced to the counterparty — a client's reason for
+          cancelling is theirs. This screen used to render it from a field the
+          API does not return, so it was always blank; removing it is the fix
+          that agrees with the decision rather than overriding it. */}
+
+      {/* --------------------------- remainder ----------------------------- */}
+      <RemainderCard
+        reservationId={booking.id}
+        money={booking.money as ProviderReservationMoneyResponse}
+        onChanged={state.refetch}
+      />
 
       {/* ----------------------------- actions ----------------------------- */}
       {(outcome.allowed || cancellable.allowed) && (
@@ -286,7 +317,7 @@ export function BookingDetailPage({ id }: { id: string }) {
             ) : (
               <>
                 این نوبت انجام‌شده ثبت می‌شود و سهم شما به مبلغ{' '}
-                <strong>{formatToman(money.providerReceivesRial)}</strong> برای
+                <strong>{formatToman(money.fromEscrowRial)}</strong> برای
                 تسویه آزاد می‌شود.
               </>
             )
@@ -295,7 +326,7 @@ export function BookingDetailPage({ id }: { id: string }) {
           )
         }
         confirmLabel={strings.common.confirm}
-        loading={busy}
+        busy={busy}
         onConfirm={() => confirmOutcome && void submitOutcome(confirmOutcome)}
         onCancel={() => setConfirmOutcome(null)}
       />
@@ -312,28 +343,6 @@ export function BookingDetailPage({ id }: { id: string }) {
   );
 }
 
-function Row({
-  label,
-  value,
-  muted,
-  strong,
-}: {
-  label: string;
-  value: string;
-  muted?: boolean;
-  strong?: boolean;
-}) {
-  return (
-    <div className="flex items-baseline justify-between gap-4">
-      <dt className={muted ? 'text-(--color-text-soft)' : ''}>{label}</dt>
-      <dd
-        className={`vg-num ${strong ? 'text-base font-bold text-(--color-accent)' : muted ? 'text-(--color-text-soft)' : 'font-bold'}`}
-      >
-        {value}
-      </dd>
-    </div>
-  );
-}
 
 function CancelSheet({
   money,
@@ -341,7 +350,7 @@ function CancelSheet({
   onSubmit,
   onClose,
 }: {
-  money: ReturnType<typeof moneyBreakdown>;
+  money: ReturnType<typeof providerMoneyView>;
   busy: boolean;
   onSubmit: (reason: string) => void;
   onClose: () => void;
@@ -361,7 +370,7 @@ function CancelSheet({
           <Button
             variant="danger"
             block
-            loading={busy}
+            busy={busy}
             disabled={trimmed.length < REASON_MIN}
             onClick={() => onSubmit(trimmed)}
           >
@@ -383,7 +392,12 @@ function CancelSheet({
           <p className="mt-1 text-xs leading-relaxed text-(--color-text-soft)">
             {money.isFree
               ? 'نوبت لغو می‌شود و به مشتری اطلاع داده می‌شود.'
-              : `کل مبلغ ${formatToman(money.clientTotalRial)} به مشتری بازگردانده می‌شود، سهمی برای شما ثبت نمی‌شود و کارمزدی هم دریافت نمی‌گردد.`}
+              : /* Names the full cost, including the goodwill credit charged
+                   to the provider. The previous copy said only that the
+                   client is refunded — it did not mention that a
+                   provider-fault cancellation ALSO debits the provider, which
+                   is the part they would want to know before tapping. */
+                `${formatToman(money.depositRial + money.guaranteeFeeRial)} به مشتری بازگردانده می‌شود (شامل ضمانت نوبت) و ${formatToman(money.cancellationCostRial - money.depositRial - money.guaranteeFeeRial)} هم به‌عنوان جبران خسارت از کیف پول شما کسر می‌شود.`}
           </p>
         </div>
 

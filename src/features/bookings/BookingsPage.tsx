@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'wouter';
-import { Button } from '@/components/Button';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { Skeleton } from '@/components/Skeleton';
 import { EmptyState, ErrorState } from '@/components/States';
@@ -8,11 +7,12 @@ import { StatusChip } from '@/components/StatusChip';
 import { ListIcon, SearchIcon } from '@/components/icons';
 import { listReservations } from '@/api/providers';
 import { useFetch } from '@/lib/useFetch';
-import { faDigits, formatToman } from '@/lib/format';
+import { faDigits, formatToman } from '@/domain/money';
 import { strings } from '@/lib/strings';
-import { jalaliDayMonth, tehranDateOf, tehranTimeLabel } from '@/lib/time';
+import { jalaliDayMonth, tehranDateOf, tehranTimeLabel } from '@/domain/time';
 import { STATUS_TONE } from '@/features/bookings/statusTone';
 import type { Paginated, ProviderReservation } from '@/api/types';
+import { Button } from '@/ui';
 
 type Filter = 'upcoming' | 'past' | 'all';
 
@@ -34,9 +34,8 @@ export function BookingsPage() {
   }, [filter]);
 
   const state = useFetch<Paginated<ProviderReservation>>(
-    (signal) =>
-      listReservations({ ...range, page, limit: PAGE_SIZE }, signal),
-    [filter, page],
+    `providers/me/reservations?filter=${filter}&page=${page}`,
+    (signal) => listReservations({ ...range, page, limit: PAGE_SIZE }, signal),
   );
 
   // Memoized because it feeds a useMemo dependency list: a fresh `[]` literal

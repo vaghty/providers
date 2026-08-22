@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { requestOtp, verifyOtp } from '@/api/auth';
 import { describeError, strings } from '@/lib/strings';
-import { toLatinDigits } from '@/lib/format';
+import { toLatinDigits } from '@/domain/money';
 import { useSession } from '@/auth/session';
 
 const PHONE_PATTERN = /^(?:\+98|0098|98|0)?9\d{9}$/;

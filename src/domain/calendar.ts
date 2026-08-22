@@ -1,5 +1,59 @@
-import type { ProviderReservation, WorkingHoursDay } from '@/api/types';
-import { apiTimeToMinutes } from '@/lib/time';
+import { apiTimeToMinutes } from '@/domain/time';
+
+/**
+ * The shapes this module reasons about, declared locally.
+ *
+ * `domain/` is the layer that must not know an HTTP client exists — that is
+ * what makes its rules testable without one and what stops a DTO change
+ * rippling into pure arithmetic. The API responses happen to be shaped like
+ * these, and structural typing means they satisfy the parameters with no
+ * adapter, but the dependency runs from the caller inwards, never outwards.
+ */
+
+/** A half-open opening window on one weekday, as `HH:mm` local times. */
+export interface WorkingHoursRange {
+  /**
+   * Optional here on purpose. The API gives every range a server-side id and
+   * this module does not use it — but an object literal carrying one has to
+   * still be assignable, or every caller would need a cast to hand the domain
+   * the data it already has.
+   */
+  id?: string;
+  startTime: string;
+  endTime: string;
+}
+
+/** 0 = Sunday … 6 = Saturday, matching `tehranWeekday` in domain/time.ts. */
+export interface WorkingHoursDay {
+  dayOfWeek: number;
+  ranges: WorkingHoursRange[];
+}
+
+/**
+ * The reservation lifecycle.
+ *
+ * Restated as a literal union rather than widened to `string`: the switches
+ * below are exhaustive, and exhaustiveness is the whole point — adding a
+ * status on the server should be a compile error at every place that decides
+ * whether a booking occupies a slot or what colour it is, not a silent
+ * fall-through to a default.
+ */
+export type ReservationStatus =
+  | 'held'
+  | 'confirmed'
+  | 'completed'
+  | 'no_show_client'
+  | 'no_show_provider'
+  | 'cancelled_client'
+  | 'cancelled_provider';
+
+/** The parts of a reservation this module's layout maths reads. */
+export interface CalendarReservation {
+  id: string;
+  status: ReservationStatus;
+  startTime: string;
+  endTime: string;
+}
 
 /**
  * Pure geometry for the calendar. React-free and fetch-free on purpose:
@@ -143,7 +197,7 @@ export function rangesForDay(
 
 /** Statuses that still occupy a slot. Cancellations free the time and must
  *  not render as a solid block, or the provider sees a full day that is not. */
-export function occupiesSlot(status: ProviderReservation['status']): boolean {
+export function occupiesSlot(status: CalendarReservation['status']): boolean {
   switch (status) {
     case 'held':
     case 'confirmed':
@@ -158,7 +212,7 @@ export function occupiesSlot(status: ProviderReservation['status']): boolean {
 }
 
 export function reservationTone(
-  status: ProviderReservation['status'],
+  status: CalendarReservation['status'],
 ): 'held' | 'confirmed' | 'done' | 'missed' | 'cancelled' {
   switch (status) {
     case 'held':

@@ -21,3 +21,28 @@ export const CLIENTS_BASE_URL = required(
   'VITE_CLIENTS_BASE_URL',
   import.meta.env.VITE_CLIENTS_BASE_URL,
 );
+
+/**
+ * Resolves a stored asset path to a URL the browser can fetch.
+ *
+ * ── WHY THIS IS NOT JUST STRING CONCATENATION ─────────────────────────────
+ *
+ * It used to be. `UPLOADS_BASE_URL + photo.url` was correct while the storage
+ * driver was `local`, which returned relative paths like `/uploads/abc.jpg`.
+ *
+ * The Day-3 flip to MinIO changed that: `MinioStorage.save` returns an
+ * **absolute** URL on the object-store origin, so the concatenation produced
+ * `http://localhost:3000http://localhost:9000/vaghty-public/…` and every
+ * provider photo in both apps rendered as a broken image. Nothing failed
+ * loudly — a broken `<img>` is a silent 404 and an alt string.
+ *
+ * Handling both shapes here rather than at eleven call sites also means the
+ * eventual move to a CDN hostname, or to presigned URLs for private objects,
+ * is one edit. The check is deliberately protocol-based rather than a
+ * `startsWith('/')` test, so a protocol-relative `//cdn.example/…` is left
+ * alone too.
+ */
+export function assetUrl(storedUrl: string): string {
+  if (/^(https?:)?\/\//i.test(storedUrl)) return storedUrl;
+  return `${UPLOADS_BASE_URL}${storedUrl}`;
+}

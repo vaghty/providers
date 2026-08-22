@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { numberToPersianWords, tomanInWords } from '@/lib/numberWords';
+import { numberToPersianWords, tomanInWords } from '@/domain/numberWords';
 
 describe('numberToPersianWords', () => {
   it('renders zero', () => {

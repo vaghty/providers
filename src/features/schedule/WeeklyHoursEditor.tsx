@@ -1,7 +1,7 @@
-import { Button } from '@/components/Button';
 import { PlusIcon, TrashIcon } from '@/components/icons';
 import { strings } from '@/lib/strings';
-import { faDigits, formatDuration } from '@/lib/format';
+import { faDigits, formatDuration } from '@/domain/money';
+import { Button } from '@/ui';
 import {
   DISPLAY_ORDER,
   addRange,
@@ -11,7 +11,7 @@ import {
   totalOpenMinutes,
   updateRange,
   type WeekDraft,
-} from '@/features/schedule/weekModel';
+} from '@/domain/week';
 
 /** 15-minute granularity: finer options make the select unusable on mobile
  *  and no barber schedules to the minute. */

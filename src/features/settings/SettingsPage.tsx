@@ -1,6 +1,4 @@
 import { useState } from 'react';
-import { Button } from '@/components/Button';
-import { Card, CardTitle } from '@/components/Card';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Input } from '@/components/Field';
 import { SegmentedControl } from '@/components/SegmentedControl';
@@ -13,11 +11,12 @@ import { clearSetupSeen } from '@/features/onboarding/setupState';
 import { CalendarSyncCard } from '@/features/settings/CalendarSyncCard';
 import { setMode, useTheme, type ThemeMode } from '@/lib/theme';
 import { describeError, strings } from '@/lib/strings';
-import { formatPhone } from '@/lib/format';
+import { formatPhone } from '@/domain/money';
 import { CLIENTS_BASE_URL } from '@/lib/env';
 // Function-only import: the guide itself lives in the PWA chunk, so linking to
 // it from here costs a few bytes rather than pulling the sheet into this page.
 import { openInstallGuide } from '@/pwa/guideBus';
+import { Button, Card, CardTitle } from '@/ui';
 
 const USERNAME_PATTERN = /^[a-z0-9_]{3,30}$/;
 
@@ -307,7 +306,7 @@ function UsernameCard({
         }
         confirmLabel="تغییر بده"
         destructive
-        loading={busy}
+        busy={busy}
         onConfirm={() => void save()}
         onCancel={() => setConfirming(false)}
       />

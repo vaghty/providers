@@ -10,7 +10,7 @@ import {
   toLatinDigits,
   tomanToRial,
   tomanValue,
-} from '@/lib/format';
+} from '@/domain/money';
 
 // The Rial/Toman conversion is the first thing tested in any payment work in
 // this project. A silent 10× is the worst bug this codebase can ship, and it

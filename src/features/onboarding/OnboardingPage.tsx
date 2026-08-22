@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useLocation } from 'wouter';
-import { Button } from '@/components/Button';
 import { Input, Select, Textarea } from '@/components/Field';
 import { Spinner } from '@/components/Spinner';
 import { ErrorState } from '@/components/States';
@@ -15,7 +14,7 @@ import {
   toPayload,
   weekHasErrors,
   type WeekDraft,
-} from '@/features/schedule/weekModel';
+} from '@/domain/week';
 import {
   STEP_LABEL,
   STEP_ORDER,
@@ -37,10 +36,11 @@ import {
 } from '@/api/providers';
 import { useSession } from '@/auth/session';
 import { describeError, strings } from '@/lib/strings';
-import { formatDuration, formatToman } from '@/lib/format';
+import { formatDuration, formatToman } from '@/domain/money';
 import { CLIENTS_BASE_URL } from '@/lib/env';
 import { useFetch } from '@/lib/useFetch';
 import type { CreateServicePayload, ProviderCategory, Service } from '@/api/types';
+import { Button } from '@/ui';
 
 const USERNAME_PATTERN = /^[a-z0-9_]{3,30}$/;
 
@@ -84,8 +84,17 @@ function defaultWeek(): WeekDraft {
  */
 export function OnboardingPage() {
   const { provider } = useSession();
-  const services = useFetch<Service[]>((signal) => listServices(signal));
-  const hours = useFetch((signal) => getWorkingHours(signal));
+  // The SAME keys the services and schedule screens use, deliberately.
+  // Onboarding and those screens read the same two endpoints, so sharing the
+  // key means finishing onboarding leaves both already warm — and, more
+  // importantly, that a service created here cannot leave a stale list behind
+  // under a second key nobody thought to invalidate.
+  const services = useFetch<Service[]>('providers/me/services', (signal) =>
+    listServices(signal),
+  );
+  const hours = useFetch('providers/me/working-hours', (signal) =>
+    getWorkingHours(signal),
+  );
 
   if (!provider || services.loading || hours.loading) {
     return (
@@ -254,7 +263,7 @@ function Wizard({
           <Button
             block
             size="lg"
-            loading={busy}
+            busy={busy}
             disabled={displayName.trim() === ''}
             onClick={() => void saveIdentity()}
           >
@@ -293,7 +302,7 @@ function Wizard({
           <Button
             block
             size="lg"
-            loading={busy}
+            busy={busy}
             disabled={weekHasErrors(week)}
             onClick={() => void saveHours()}
           >
@@ -331,7 +340,7 @@ function Wizard({
           <Button
             block
             size="lg"
-            loading={busy}
+            busy={busy}
             onClick={() => void saveProfile()}
           >
             ذخیره و ورود به پنل
@@ -545,7 +554,7 @@ function UsernameStep({
       <Button
         block
         size="lg"
-        loading={busy}
+        busy={busy}
         disabled={!formatValid || availability === 'taken'}
         onClick={() => void claim()}
       >

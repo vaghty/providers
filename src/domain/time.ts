@@ -1,4 +1,4 @@
-import { faDigits } from '@/lib/format';
+import { faDigits } from '@/domain/money';
 
 /**
  * Every timezone conversion in this app happens in this file.

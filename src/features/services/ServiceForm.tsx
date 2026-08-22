@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Button } from '@/components/Button';
 import { Input, Toggle } from '@/components/Field';
 import { MoneyInput } from '@/components/MoneyInput';
 import { Sheet } from '@/components/Sheet';
-import { faDigits, tomanValue } from '@/lib/format';
+import { faDigits, tomanValue } from '@/domain/money';
 import type { CreateServicePayload, Service } from '@/api/types';
+import { Button } from '@/ui';
 
 /** Backend bounds from CreateServiceDto — mirrored here so the provider is
  *  told before the request, not after a 400. */
@@ -74,7 +74,7 @@ export function ServiceForm({
       title={service ? 'ویرایش خدمت' : 'افزودن خدمت'}
       footer={
         <div className="flex gap-2">
-          <Button block loading={saving} onClick={submit}>
+          <Button block busy={saving} onClick={submit}>
             ذخیره
           </Button>
           <Button block variant="secondary" disabled={saving} onClick={onClose}>

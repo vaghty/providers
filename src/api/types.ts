@@ -1,208 +1,142 @@
 /**
- * Mirrors the backend DTOs. Money is always Rial (`*Rial`), instants are
- * always ISO-8601 UTC, and `date` strings are always Gregorian YYYY-MM-DD in
- * Tehran — the UI renders Jalali but never sends it.
+ * The API contract, as this app names it.
  *
- * Endpoints marked (B#) are the backend extensions specified in
- * providers/docs/roadmap.md §4 and do not exist on the current backend yet.
+ * ── WHAT CHANGED, AND WHY IT MATTERS ──────────────────────────────────────
+ *
+ * This file used to be a hand-written mirror of the backend DTOs, and it
+ * drifted two generations behind the data model without anything failing.
+ * `PlatformConfig` here listed two fields; the real response has ten.
+ * `ReservationDetail` carried a `bookingFeeRial` comment describing "the
+ * 50,000 Toman platform fee" — a Generation-2 concept that no longer exists
+ * and is now permanently zero — while saying nothing about the deposit,
+ * guarantee fee, remainder, commission or settlement that had been on every
+ * reservation row for weeks. The dashboard could not show a provider what
+ * they had earned on a booking because nothing had told it those fields
+ * existed.
+ *
+ * It is now a **thin alias layer over `generated.ts`**, produced from the
+ * API's own OpenAPI document by `yarn openapi` in `api/` and verified in CI by
+ * `yarn openapi --check`. A DTO change is a compile error here rather than a
+ * blank space in the UI.
+ *
+ * ── WHAT IS STILL ALLOWED TO LIVE HERE ────────────────────────────────────
+ *
+ * 1. **Aliases** giving a server name this app's shorter name — `Provider` for
+ *    `ProviderResponse`. An alias cannot drift.
+ * 2. **Query-parameter bags**, which the server does not describe as schemas.
+ * 3. **Endpoints that do not exist yet.** The stats (B1–B3), CRM (B4/B5) and
+ *    notifications (B8) shapes are the frontend's proposal for contracts the
+ *    backend has not shipped. They are grouped at the bottom under a marker
+ *    comment and must be deleted — not edited — the moment the real DTOs land
+ *    in `generated.ts`.
+ *
+ * Anything else that mirrors a response body by hand is a bug waiting for the
+ * next DTO change.
  */
+
+import type {
+  AgendaResponse as GeneratedAgenda,
+  AuthTokensResponse,
+  CalendarFeedResponse,
+  CreateExceptionDto,
+  CreateServiceDto,
+  ExceptionResponse,
+  PayoutLineItemResponse,
+  PayoutResponse,
+  ProviderReservationResponse,
+  ProviderResponse,
+  PublicConfigResponse,
+  PutWorkingHoursDto,
+  ReservationDetailResponse,
+  ReservationLineItemSummary,
+  ServiceResponse,
+  UpdateProviderDto,
+  UpdateServiceDto,
+  WorkingHoursDayResponse,
+  WorkingHoursRangeItem,
+} from '@/api/generated';
+
+// ── Re-exported verbatim ───────────────────────────────────────────────────
+
+export type {
+  AgendaResponse,
+  AuthTokensResponse,
+  CalendarFeedResponse,
+  CancellationPolicySnapshot,
+  CreateExceptionResponse,
+  EarningsResponse,
+  ExceptionResponse,
+  OtpRequestResponse,
+  PayoutAccountResponse,
+  PayoutResponse,
+  ProviderPhotoResponse,
+  ProviderReservationMoneyResponse,
+  ProviderReservationResponse,
+  ProviderResponse,
+  PublicConfigResponse,
+  PutWorkingHoursResponse,
+  RegisterPayoutAccountDto,
+  ReservationDetailResponse,
+  ReservationMoneyResponse,
+  ScheduleWarning,
+  ServiceResponse,
+  SettlementRequestResponse,
+  UsernameAvailabilityResponse,
+  WalletBalanceResponse,
+  WalletEntryResponse,
+  WorkingHoursDayResponse,
+} from '@/api/generated';
+
+// ── Aliases: this app's vocabulary for a server shape ──────────────────────
+
+export type PlatformConfig = PublicConfigResponse;
+export type CalendarFeed = CalendarFeedResponse;
+export type AuthTokens = AuthTokensResponse;
+export type Provider = ProviderResponse;
+export type UpdateProviderPayload = UpdateProviderDto;
+export type Service = ServiceResponse;
+export type CreateServicePayload = CreateServiceDto;
+export type UpdateServicePayload = UpdateServiceDto;
+export type WorkingHoursRange = WorkingHoursRangeItem;
+export type WorkingHoursDay = WorkingHoursDayResponse;
+export type PutWorkingHoursPayload = PutWorkingHoursDto;
+export type ScheduleException = ExceptionResponse;
+export type CreateExceptionPayload = CreateExceptionDto;
+export type ProviderReservation = ProviderReservationResponse;
+export type ReservationLineItem = ReservationLineItemSummary;
+export type ReservationDetail = ReservationDetailResponse;
+export type Payout = PayoutResponse;
+export type PayoutLineItem = PayoutLineItemResponse;
+export type ProviderPhoto = ProviderResponse['photos'][number];
 
 /**
- * Platform capabilities, from GET /public/config. Read at runtime rather than
- * hardcoded: "payments are off" is temporary, and a cached build that assumed
- * it would keep telling providers their paid services are unbookable long
- * after the gateway went live.
+ * Derived from the response rather than restated, so adding a value on the
+ * server is a compile error at every exhaustive switch in this app instead of
+ * a value that silently falls through to a default.
  */
-export interface PlatformConfig {
-  paymentsEnabled: boolean;
-  bookingFeeRial: number;
-}
+export type ProviderStatus = ProviderResponse['status'];
+export type ProviderCategory = NonNullable<ProviderResponse['category']>;
+export type Language = ProviderResponse['preferredLang'];
+export type ReservationStatus = ProviderReservationResponse['status'];
+export type ExceptionType = ExceptionResponse['type'];
+export type ReservationOutcome = 'completed' | 'no_show_client';
+export type AgendaReservation = GeneratedAgenda['reservations'][number];
 
-/** Read-only iCalendar subscription feed for the provider's own bookings. */
-export interface CalendarFeed {
-  enabled: boolean;
-  url: string | null;
-  /** Tapping this on a phone opens the calendar app with a subscribe prompt,
-   *  rather than downloading a file the provider then has to find. */
-  webcalUrl: string | null;
-}
+// ── Shapes the server does not describe ────────────────────────────────────
 
+/**
+ * The pagination envelope.
+ *
+ * Restated because the OpenAPI codegen flattens the server's generic into
+ * `items: unknown[][]`, which would erase the element type at every call site.
+ * The scalar fields are asserted against the generated schema in
+ * `types.test.ts`, so a change to the envelope still fails the build.
+ */
 export interface Paginated<T> {
   items: T[];
   total: number;
   page: number;
   limit: number;
-}
-
-export type ProviderStatus = 'pending' | 'approved' | 'suspended';
-export type ProviderCategory =
-  | 'barber'
-  | 'tattoo_artist'
-  | 'makeup_artist'
-  | 'other';
-export type Language = 'fa' | 'en';
-
-export type ReservationStatus =
-  | 'held'
-  | 'confirmed'
-  | 'completed'
-  | 'no_show_client'
-  | 'no_show_provider'
-  | 'cancelled_client'
-  | 'cancelled_provider';
-
-export type ExceptionType = 'day_off' | 'custom_block';
-export type ReservationOutcome = 'completed' | 'no_show_client';
-
-/* ------------------------------- auth -------------------------------- */
-
-export interface OtpRequestResponse {
-  expiresInSeconds: number;
-}
-
-export interface AuthTokens {
-  accessToken: string;
-  refreshToken: string;
-  profileComplete: boolean;
-  role: 'client' | 'provider' | 'admin';
-}
-
-/* ----------------------------- provider ------------------------------ */
-
-export interface ProviderPhoto {
-  id: string;
-  url: string;
-  sortOrder: number;
-}
-
-export interface Provider {
-  id: string;
-  username: string;
-  phone: string;
-  phoneVerifiedAt: string | null;
-  displayName: string | null;
-  category: ProviderCategory | null;
-  bio: string | null;
-  address: string | null;
-  status: ProviderStatus;
-  preferredLang: Language;
-  profileComplete: boolean;
-  photos: ProviderPhoto[];
-  createdAt: string;
-}
-
-export interface UpdateProviderPayload {
-  displayName?: string;
-  category?: ProviderCategory;
-  bio?: string;
-  address?: string;
-  preferredLang?: Language;
-}
-
-/* ----------------------------- services ------------------------------ */
-
-export interface Service {
-  id: string;
-  name: string;
-  durationMin: number;
-  priceRial: number;
-  active: boolean;
-  isFullPrice: boolean;
-}
-
-export interface CreateServicePayload {
-  name: string;
-  durationMin: number;
-  priceRial: number;
-  isFullPrice?: boolean;
-}
-
-export type UpdateServicePayload = Partial<CreateServicePayload>;
-
-/* ---------------------------- schedule ------------------------------- */
-
-export interface WorkingHoursRange {
-  id: string;
-  /** "HH:mm", Tehran local. */
-  startTime: string;
-  endTime: string;
-}
-
-export interface WorkingHoursDay {
-  /** 0 = Sunday … 6 = Saturday, matching `tehranWeekday` in lib/time.ts. */
-  dayOfWeek: number;
-  ranges: WorkingHoursRange[];
-}
-
-export interface PutWorkingHoursPayload {
-  ranges: { dayOfWeek: number; startTime: string; endTime: string }[];
-}
-
-/** Advisory, never blocking: a confirmed booking no longer fits the schedule
- *  that was just saved. The save succeeded; the UI must surface these. */
-export interface ScheduleWarning {
-  reservationId: string;
-  startTime: string;
-}
-
-export interface PutWorkingHoursResponse {
-  workingHours: WorkingHoursDay[];
-  warnings: ScheduleWarning[];
-}
-
-export interface ScheduleException {
-  id: string;
-  date: string;
-  startTime: string | null;
-  endTime: string | null;
-  type: ExceptionType;
-  note: string | null;
-}
-
-export interface CreateExceptionPayload {
-  date: string;
-  type: ExceptionType;
-  startTime?: string;
-  endTime?: string;
-  note?: string;
-}
-
-export interface CreateExceptionResponse {
-  exception: ScheduleException;
-  warnings: ScheduleWarning[];
-}
-
-/* --------------------------- reservations ---------------------------- */
-
-export interface ProviderReservation {
-  id: string;
-  status: ReservationStatus;
-  startTime: string;
-  endTime: string;
-  totalPriceRial: number;
-  totalDurationMin: number;
-  clientName: string | null;
-  /** Present only for confirmed-and-later statuses — the phone-exposure rule
-   *  is enforced by the backend DTO and mirrored in the UI. */
-  clientPhone?: string;
-}
-
-export interface ReservationLineItem {
-  serviceId: string;
-  name: string;
-  durationMin: number;
-  priceRial: number;
-}
-
-export interface ReservationDetail extends ProviderReservation {
-  providerId: string;
-  clientId: string;
-  lineItems: ReservationLineItem[];
-  /** The 50,000 Toman platform fee, snapshotted at booking time. Rendered as
-   *  its own labeled line — never folded into the service price. */
-  bookingFeeRial?: number;
-  settlementProviderPayableRial?: number;
-  cancellationReason?: string | null;
 }
 
 export interface ListReservationsQuery {
@@ -213,15 +147,19 @@ export interface ListReservationsQuery {
   status?: ReservationStatus;
 }
 
-/* ------------------------- agenda (B6) ------------------------------- */
-
-export interface AgendaResponse {
-  from: string;
-  to: string;
-  reservations: ProviderReservation[];
-  workingHours: WorkingHoursDay[];
-  exceptions: ScheduleException[];
-}
+// ═══════════════════════════════════════════════════════════════════════════
+// NOT YET ON THE SERVER
+//
+// Everything below describes an endpoint the backend has not shipped. These
+// are the frontend's proposed contracts, kept here so the screens that consume
+// them can be built and typed against something.
+//
+// 🔴 When the real DTO lands in `generated.ts`, DELETE the block below and add
+// the name to the re-export list above. Do NOT edit these to match — editing
+// is how this whole file drifted two generations in the first place, and a
+// hand-written type that merely resembles the server's is worse than one that
+// obviously does not, because it looks trustworthy.
+// ═══════════════════════════════════════════════════════════════════════════
 
 /* -------------------------- stats (B1–B3) ---------------------------- */
 
@@ -276,33 +214,6 @@ export interface ProviderClient {
 export interface ProviderClientDetail extends ProviderClient {
   reservations: ProviderReservation[];
   note: string | null;
-}
-
-/* --------------------------- earnings (B7) ---------------------------- */
-
-export interface EarningsSummary {
-  /** In escrow — outcome not yet recorded, money not yet releasable. */
-  pendingRial: number;
-  /** Outcome recorded, awaiting settlement. */
-  availableRial: number;
-  paidOutRial: number;
-  lifetimeRial: number;
-  platformFeeRial: number;
-}
-
-export interface PayoutLineItem {
-  reservationId: string;
-  amountRial: number;
-}
-
-export interface Payout {
-  id: string;
-  periodStart: string;
-  periodEnd: string;
-  totalAmountRial: number;
-  status: 'pending' | 'paid';
-  paidAt: string | null;
-  lineItems: PayoutLineItem[];
 }
 
 /* ------------------------ notifications (B8) -------------------------- */

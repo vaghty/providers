@@ -3,6 +3,7 @@ import {
   completedSteps,
   firstIncompleteStep,
   isBookable,
+  isPlaceholderDisplayName,
   isPlaceholderUsername,
   isStepComplete,
   missingRequiredSteps,
@@ -19,11 +20,14 @@ function provider(patch: Partial<Provider> = {}): Provider {
     username: `provider-989121234567`,
     phone: PHONE,
     phoneVerifiedAt: null,
-    displayName: null,
-    category: null,
+    // What signup actually seeds — both columns are NOT NULL on the
+    // server, so a provider who has chosen nothing still has values here.
+    displayName: 'User 4567',
+    category: 'other',
     bio: null,
     address: null,
     status: 'approved',
+    subscriptionStatus: 'active',
     preferredLang: 'fa',
     profileComplete: false,
     photos: [],
@@ -219,5 +223,58 @@ describe('nextStep', () => {
 
   it('returns null at the end', () => {
     expect(nextStep('profile')).toBeNull();
+  });
+});
+
+/**
+ * The identity step was silently skipped for every new provider: signup seeds
+ * `displayName = "User ####"` and `category = 'other'`, and the old check
+ * treated any non-empty value as "chosen". Providers went live as «User 4567».
+ */
+describe('identity step recognises the signup placeholders', () => {
+  it('is incomplete for a provider straight out of signup', () => {
+    expect(
+      isStepComplete('identity', {
+        provider: provider(),
+        services: [],
+        workingHours: [],
+      }),
+    ).toBe(false);
+  });
+
+  it('is still incomplete once only the name is chosen', () => {
+    expect(
+      isStepComplete('identity', {
+        provider: provider({ displayName: 'آرایشگاه رضا' }),
+        services: [],
+        workingHours: [],
+      }),
+    ).toBe(false);
+  });
+
+  it('is still incomplete once only the category is chosen', () => {
+    expect(
+      isStepComplete('identity', {
+        provider: provider({ category: 'barber' }),
+        services: [],
+        workingHours: [],
+      }),
+    ).toBe(false);
+  });
+
+  it('is complete once both are genuinely chosen', () => {
+    expect(
+      isStepComplete('identity', {
+        provider: provider({ displayName: 'آرایشگاه رضا', category: 'barber' }),
+        services: [],
+        workingHours: [],
+      }),
+    ).toBe(true);
+  });
+
+  it('recognises the placeholder for any phone, not just the fixture', () => {
+    expect(isPlaceholderDisplayName('User 9999', '+989120009999')).toBe(true);
+    expect(isPlaceholderDisplayName('User 9999', '+989120001111')).toBe(false);
+    expect(isPlaceholderDisplayName('سالن نُه', '+989120009999')).toBe(false);
   });
 });

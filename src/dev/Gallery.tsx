@@ -1,8 +1,8 @@
 import { useState } from 'react';
+import { SystemGallery } from '@/dev/SystemGallery';
 import { setMode, useTheme } from '@/lib/theme';
-import { formatToman, formatDuration, formatDelta } from '@/lib/format';
-import { jalaliDayLabel, jalaliFullDate, todayInTehran } from '@/lib/time';
-import { Button } from '@/components/Button';
+import { formatToman, formatDuration, formatDelta } from '@/domain/money';
+import { jalaliDayLabel, jalaliFullDate, todayInTehran } from '@/domain/time';
 import { Input, Select, Textarea, Toggle } from '@/components/Field';
 import { MoneyInput } from '@/components/MoneyInput';
 import { SegmentedControl } from '@/components/SegmentedControl';
@@ -12,6 +12,7 @@ import { StatusChip } from '@/components/StatusChip';
 import { EmptyState, ErrorState } from '@/components/States';
 import { useToast } from '@/components/Toast';
 import { CalendarIcon, PlusIcon, ScissorsIcon } from '@/components/icons';
+import { Button } from '@/ui';
 import {
   BRAND_GLYPH_LABELS,
   BRAND_GLYPH_SHAPES,
@@ -92,7 +93,7 @@ function Section({
 }) {
   return (
     <section className="vg-panel p-5">
-      <h2 className="vg-card-title">{title}</h2>
+      <h2 className="vg-card__eyebrow">{title}</h2>
       {children}
     </section>
   );
@@ -131,6 +132,10 @@ export function Gallery() {
             ))}
           </div>
         </header>
+
+        {/* The shared system, generated identically into both apps. Anything
+            below it is this app's own. */}
+        <SystemGallery />
 
         {SEMANTIC_GROUPS.map((group) => (
           <Section key={group.title} title={group.title}>
@@ -255,7 +260,7 @@ export function Gallery() {
                 <Button size={size} variant="danger">
                   حذف
                 </Button>
-                <Button size={size} loading>
+                <Button size={size} busy>
                   در حال ارسال
                 </Button>
                 <Button size={size} disabled>

@@ -5,7 +5,7 @@ import { ToastProvider } from '@/components/Toast';
 import { SessionProvider, useSession } from '@/auth/session';
 import { RequireAuth } from '@/auth/RequireAuth';
 import { AppShell } from '@/components/layout/AppShell';
-import { Spinner } from '@/components/Spinner';
+import { BrandLoader } from '@/components/BrandLoader';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { LandingPage } from '@/features/landing/LandingPage';
 import { HomePage } from '@/features/home/HomePage';
@@ -58,11 +58,22 @@ const BookingDetailPage = lazy(() =>
     default: m.BookingDetailPage,
   })),
 );
+const EarningsPage = lazy(() =>
+  import('@/features/earnings/EarningsPage').then((m) => ({
+    default: m.EarningsPage,
+  })),
+);
 
+/**
+ * Shown while a route chunk downloads. The branded mark rather than a generic
+ * ring: this is the same wait the first-load splash covers, and swapping one
+ * loader for another between the two would read as two different products
+ * handing off to each other.
+ */
 function RouteFallback() {
   return (
     <div className="grid min-h-[50dvh] place-items-center">
-      <Spinner size={1.75} />
+      <BrandLoader size={56} label="در حال بارگذاری…" />
     </div>
   );
 }
@@ -94,7 +105,7 @@ const Bookings = shell(BookingsPage);
 // is self-documenting rather than mysteriously blank.
 const Clients = shell(() => <Placeholder title="مشتری‌ها" phase="فاز ۸" />);
 const Stats = shell(() => <Placeholder title="آمار" phase="فاز ۷" />);
-const Earnings = shell(() => <Placeholder title="درآمد" phase="فاز ۹" />);
+const Earnings = shell(EarningsPage);
 const Profile = shell(() => <Placeholder title="پروفایل" phase="فاز ۱۰" />);
 
 /** Detail needs the route param, so it cannot use the plain `shell()` wrapper. */

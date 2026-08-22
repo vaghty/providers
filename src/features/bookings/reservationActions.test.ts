@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import type { ProviderReservationMoneyResponse } from '@/api/types';
 import {
   OUTCOME_WINDOW_HOURS,
   canCancel,
   canRecordOutcome,
   canSeeClientPhone,
   isResolved,
-  moneyBreakdown,
+  providerMoneyView,
   outcomeWindowRemainingMs,
 } from '@/features/bookings/reservationActions';
 import type { ReservationStatus } from '@/api/types';
@@ -154,35 +155,123 @@ describe('outcomeWindowRemainingMs', () => {
   });
 });
 
-describe('moneyBreakdown', () => {
-  it('keeps the fee as its own line, never folded into the price', () => {
-    const money = moneyBreakdown(2_500_000, 500_000);
-    expect(money.servicePriceRial).toBe(2_500_000);
-    expect(money.bookingFeeRial).toBe(500_000);
+/**
+ * The provider's view of a booking's money.
+ *
+ * These replace the `moneyBreakdown` tests wholesale. Those asserted the
+ * Generation-2 proposition — a flat 50,000 Toman fee charged to the client on
+ * top, with the provider keeping 100% of the service price — which is no
+ * longer the product. Adapting them would have preserved assertions about
+ * money movements that do not happen.
+ */
+describe('providerMoneyView', () => {
+  const POLICY = {
+    farHours: 48,
+    nearHours: 24,
+    midPenaltyBp: 5000,
+    disputeWindowHours: 24,
+  };
+
+  function money(
+    over: Partial<ProviderReservationMoneyResponse> = {},
+  ): ProviderReservationMoneyResponse {
+    return {
+      totalPriceRial: 5_000_000,
+      depositFloorBp: 3000,
+      depositRial: 1_500_000,
+      guaranteeFeeRial: 175_000,
+      walletAppliedRial: 0,
+      payableNowRial: 1_675_000,
+      remainderRial: 3_500_000,
+      remainderStatus: 'not_due',
+      cancellationPolicy: POLICY,
+      commissionApplies: false,
+      commissionRateBp: 0,
+      settlementProviderPayableRial: null,
+      settlementPlatformFeeRial: null,
+      settlementSettledAt: null,
+      providerCompensationRateBp: 1000,
+      ...over,
+    };
+  }
+
+  it('splits escrow from what is owed at the chair', () => {
+    // The two are never summed into one "you are owed" figure: escrow is
+    // collected, the remainder depends on the client turning up.
+    const view = providerMoneyView(money());
+    expect(view.fromEscrowRial).toBe(1_500_000);
+    expect(view.atChairRial).toBe(3_500_000);
+    expect(view.providerTotalRial).toBe(5_000_000);
   });
 
-  it('charges the fee on top, to the client', () => {
-    const money = moneyBreakdown(2_500_000, 500_000);
-    expect(money.clientTotalRial).toBe(3_000_000);
+  it('takes no commission on a repeat or provider-sourced booking', () => {
+    const view = providerMoneyView(money());
+    expect(view.commissionRial).toBe(0);
+    expect(view.fromEscrowRial).toBe(view.depositRial);
   });
 
-  it('leaves the provider the full service price — the fee is never deducted', () => {
-    // This is the entire product proposition; if it ever fails, the pitch is
-    // a lie.
-    const money = moneyBreakdown(2_500_000, 500_000);
-    expect(money.providerReceivesRial).toBe(2_500_000);
+  it('deducts commission from escrow on a first Vaghty-sourced booking', () => {
+    // 10% of the SERVICE price, not of the deposit — the commission is a
+    // share of the booking's value, and computing it off the deposit would
+    // make it vary with how much the client chose to prepay.
+    const view = providerMoneyView(
+      money({ commissionApplies: true, commissionRateBp: 1000 }),
+    );
+    expect(view.commissionRial).toBe(500_000);
+    expect(view.fromEscrowRial).toBe(1_000_000);
   });
 
-  it('treats a missing fee as zero rather than NaN', () => {
-    const money = moneyBreakdown(2_500_000, undefined);
-    expect(money.bookingFeeRial).toBe(0);
-    expect(money.clientTotalRial).toBe(2_500_000);
+  it('never lets commission push the escrow share below zero', () => {
+    // The platform enforces that the deposit floor is never below the
+    // commission rate, so this should be unreachable — clamped anyway,
+    // because a negative "your share" on screen is worse than a wrong zero.
+    const view = providerMoneyView(
+      money({
+        depositRial: 100_000,
+        commissionApplies: true,
+        commissionRateBp: 1000,
+      }),
+    );
+    expect(view.fromEscrowRial).toBe(0);
   });
 
-  it('marks a free booking, which carries no fee while payments are off', () => {
-    const money = moneyBreakdown(0, 0);
-    expect(money.isFree).toBe(true);
-    expect(money.clientTotalRial).toBe(0);
-    expect(money.providerReceivesRial).toBe(0);
+  it('uses the settled figures verbatim once settlement has run', () => {
+    // The ledger is the authority on what actually moved. Recomputing after
+    // settlement could disagree with it by rounding, and a provider whose
+    // screen and payout differ by one Rial opens a support ticket.
+    const view = providerMoneyView(
+      money({
+        commissionApplies: true,
+        commissionRateBp: 1000,
+        settlementProviderPayableRial: 987_654,
+        settlementPlatformFeeRial: 512_346,
+        settlementSettledAt: '2026-08-20T00:00:00Z',
+      }),
+    );
+    expect(view.settled).toBe(true);
+    expect(view.fromEscrowRial).toBe(987_654);
+    expect(view.commissionRial).toBe(512_346);
+  });
+
+  it('prices a provider-fault cancellation including the goodwill charge', () => {
+    // Refund the deposit AND the guarantee fee, then debit 10% of the service
+    // price as compensation. The old copy mentioned only the refund, which
+    // understated what cancelling costs the provider.
+    const view = providerMoneyView(money());
+    expect(view.cancellationCostRial).toBe(1_500_000 + 175_000 + 500_000);
+  });
+
+  it('marks a free booking', () => {
+    const view = providerMoneyView(
+      money({
+        totalPriceRial: 0,
+        depositRial: 0,
+        guaranteeFeeRial: 0,
+        payableNowRial: 0,
+        remainderRial: 0,
+      }),
+    );
+    expect(view.isFree).toBe(true);
+    expect(view.providerTotalRial).toBe(0);
   });
 });

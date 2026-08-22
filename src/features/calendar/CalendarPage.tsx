@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { useLocation } from 'wouter';
-import { Button } from '@/components/Button';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { Skeleton } from '@/components/Skeleton';
 import { EmptyState, ErrorState } from '@/components/States';
@@ -14,10 +13,10 @@ import {
   rangesForDay,
   reservationTone,
   rulerBounds,
-} from '@/features/calendar/calendarMath';
+} from '@/domain/calendar';
 import { usePolling } from '@/lib/usePolling';
 import { useConnectivity } from '@/lib/useConnectivity';
-import { faDigits, formatToman } from '@/lib/format';
+import { faDigits, formatToman } from '@/domain/money';
 import { strings } from '@/lib/strings';
 import {
   addDays,
@@ -29,8 +28,9 @@ import {
   tehranMinutesOfDay,
   tehranWeekday,
   todayInTehran,
-} from '@/lib/time';
+} from '@/domain/time';
 import type { ProviderReservation } from '@/api/types';
+import { Button } from '@/ui';
 
 type View = 'day' | 'week';
 

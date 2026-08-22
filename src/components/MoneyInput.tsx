@@ -1,6 +1,6 @@
 import { useId } from 'react';
-import { faDigits, toLatinDigits, tomanToRial } from '@/lib/format';
-import { tomanInWords } from '@/lib/numberWords';
+import { faDigits, toLatinDigits, tomanToRial } from '@/domain/money';
+import { tomanInWords } from '@/domain/numberWords';
 
 /**
  * Faces the user in Toman, emits Rial to the API.

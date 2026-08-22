@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation } from 'wouter';
-import { Button } from '@/components/Button';
 import { strings } from '@/lib/strings';
 import { useConnectivity } from '@/lib/useConnectivity';
 import { applyUpdate, onUpdateAvailable } from '@/pwa/registerPwa';
@@ -8,6 +7,7 @@ import { InstallGuide } from '@/pwa/InstallGuide';
 import { onOpenInstallGuide } from '@/pwa/guideBus';
 import { shouldOfferInstall } from '@/pwa/installPolicy';
 import { detectPlatform, isStandalone, type Platform } from '@/pwa/platform';
+import { Button } from '@/ui';
 import {
   isUpdateDismissible,
   markOffered,

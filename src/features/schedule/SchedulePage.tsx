@@ -1,6 +1,4 @@
 import { useState } from 'react';
-import { Button } from '@/components/Button';
-import { Card, CardTitle } from '@/components/Card';
 import { Input, Select } from '@/components/Field';
 import { Sheet } from '@/components/Sheet';
 import { Skeleton } from '@/components/Skeleton';
@@ -13,7 +11,7 @@ import {
   toPayload,
   weekHasErrors,
   type WeekDraft,
-} from '@/features/schedule/weekModel';
+} from '@/domain/week';
 import {
   createException,
   deleteException,
@@ -23,8 +21,9 @@ import {
 } from '@/api/providers';
 import { useFetch } from '@/lib/useFetch';
 import { describeError } from '@/lib/strings';
-import { jalaliFullDate, tehranTimeLabel, todayInTehran } from '@/lib/time';
+import { jalaliFullDate, tehranTimeLabel, todayInTehran } from '@/domain/time';
 import { useSession } from '@/auth/session';
+import { Button, Card, CardTitle } from '@/ui';
 import type {
   PutWorkingHoursResponse,
   ScheduleException,
@@ -35,8 +34,12 @@ import type {
 export function SchedulePage() {
   const toast = useToast();
   const { reloadProvider } = useSession();
-  const hours = useFetch((signal) => getWorkingHours(signal));
-  const exceptions = useFetch((signal) => listExceptions(signal));
+  const hours = useFetch('providers/me/working-hours', (signal) =>
+    getWorkingHours(signal),
+  );
+  const exceptions = useFetch('providers/me/exceptions', (signal) =>
+    listExceptions(signal),
+  );
 
   const [warnings, setWarnings] = useState<ScheduleWarning[]>([]);
   const [addingException, setAddingException] = useState(false);
@@ -257,7 +260,7 @@ function ExceptionForm({
       title="افزودن مرخصی"
       footer={
         <div className="flex gap-2">
-          <Button block loading={saving} onClick={() => void submit()}>
+          <Button block busy={saving} onClick={() => void submit()}>
             ثبت
           </Button>
           <Button block variant="secondary" onClick={onClose} disabled={saving}>
@@ -377,7 +380,7 @@ function WeeklyHoursForm({
               : 'همه تغییرات ذخیره شده است.'}
         </span>
         <Button
-          loading={saving}
+          busy={saving}
           disabled={hasErrors || !dirty}
           onClick={() => void save()}
         >

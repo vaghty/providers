@@ -12,6 +12,7 @@ import { useSession } from '@/auth/session';
 import { toggleTheme, useTheme } from '@/lib/theme';
 import { strings } from '@/lib/strings';
 import { MenuIcon, MoonIcon, SunIcon } from '@/components/icons';
+import { BrandMark } from '@/components/BrandMark';
 import { SetupBanner } from '@/components/layout/SetupBanner';
 
 // Offline bar + update/install prompts. Lazy because none of it renders on a
@@ -50,7 +51,7 @@ function NavGroup({
 }) {
   return (
     <div className="flex flex-col gap-0.5">
-      {label && <p className="vg-card-title mt-3 mb-1 px-3">{label}</p>}
+      {label && <p className="vg-card__eyebrow mt-3 mb-1 px-3">{label}</p>}
       {items.map((item) => (
         <NavLink key={item.href} item={item} current={current} />
       ))}
@@ -84,12 +85,16 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-dvh">
       {/* Sidebar — glass, because it is chrome and there is exactly one of it. */}
       <aside className="vg-glass fixed inset-y-0 end-0 z-30 hidden w-64 flex-col overflow-y-auto rounded-none border-y-0 border-e-0 p-3 lg:flex">
-        <div className="flex items-center gap-2 px-3 py-3">
-          <span className="text-lg font-bold text-(--color-accent)">
-            {strings.brand.name}
+        {/* The mark, not accent-coloured text. `.vg-brand` is generated from
+            the same source as the landing site's lockup, so a provider who
+            signed up from the marketing page meets the same identity here. */}
+        <Link href="/" className="vg-brand px-3 py-3 text-lg">
+          <BrandMark size={1.5} />
+          {strings.brand.name}
+          <span className="text-xs font-normal text-(--color-text-faint)">
+            پنل
           </span>
-          <span className="text-xs text-(--color-text-faint)">پنل</span>
-        </div>
+        </Link>
 
         <nav className="flex flex-1 flex-col gap-1">
           <NavGroup items={PRIMARY_NAV} current={location} />
@@ -117,11 +122,15 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Top bar — mobile and tablet only; the sidebar carries identity on desktop. */}
       <header className="vg-glass sticky top-0 z-20 flex items-center justify-between gap-2 rounded-none border-x-0 border-t-0 px-4 py-3 lg:hidden">
-        <span className="flex items-center gap-2">
-          <span className="text-base font-bold text-(--color-accent)">
-            {strings.brand.name}
-          </span>
-          <span className="text-sm text-(--color-text-soft)">
+        <span className="flex min-w-0 items-center gap-2">
+          <Link
+            href="/"
+            className="vg-brand text-base"
+            aria-label={strings.brand.name}
+          >
+            <BrandMark size={1.35} />
+          </Link>
+          <span className="truncate text-sm text-(--color-text-soft)">
             {titleForPath(location)}
           </span>
         </span>

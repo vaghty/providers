@@ -1,6 +1,4 @@
 import { useState } from 'react';
-import { Button } from '@/components/Button';
-import { Card, CardTitle } from '@/components/Card';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Skeleton } from '@/components/Skeleton';
 import { useToast } from '@/components/Toast';
@@ -13,6 +11,7 @@ import {
 import { useFetch } from '@/lib/useFetch';
 import { describeError, strings } from '@/lib/strings';
 import type { CalendarFeed } from '@/api/types';
+import { Button, Card, CardTitle } from '@/ui';
 
 const t = strings.calendar;
 
@@ -27,7 +26,10 @@ const t = strings.calendar;
  */
 export function CalendarSyncCard() {
   const toast = useToast();
-  const state = useFetch<CalendarFeed>((signal) => getCalendarFeed(signal));
+  const state = useFetch<CalendarFeed>(
+    'providers/me/calendar-feed',
+    (signal) => getCalendarFeed(signal),
+  );
   const [busy, setBusy] = useState(false);
   const [confirmRotate, setConfirmRotate] = useState(false);
   const [confirmDisable, setConfirmDisable] = useState(false);
@@ -80,7 +82,7 @@ export function CalendarSyncCard() {
         <Button
           className="mt-3"
           icon={<CalendarIcon />}
-          loading={busy}
+          busy={busy}
           onClick={() => void enableOrRotate()}
         >
           {t.enable}
@@ -174,7 +176,7 @@ export function CalendarSyncCard() {
         description={t.rotateBody}
         confirmLabel={t.rotate}
         destructive
-        loading={busy}
+        busy={busy}
         onConfirm={() => void enableOrRotate()}
         onCancel={() => setConfirmRotate(false)}
       />
@@ -185,7 +187,7 @@ export function CalendarSyncCard() {
         description={t.disableBody}
         confirmLabel={t.disable}
         destructive
-        loading={busy}
+        busy={busy}
         onConfirm={() => void disable()}
         onCancel={() => setConfirmDisable(false)}
       />

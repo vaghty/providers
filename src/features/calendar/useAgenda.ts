@@ -1,11 +1,6 @@
 import { useCallback } from 'react';
-import {
-  getWorkingHours,
-  listExceptions,
-  listReservations,
-} from '@/api/providers';
+import { getAgenda } from '@/api/providers';
 import { useFetch } from '@/lib/useFetch';
-import { tehranDayEnd, tehranDayStart } from '@/lib/time';
 import type {
   AgendaResponse,
   ProviderReservation,
@@ -13,45 +8,46 @@ import type {
   WorkingHoursDay,
 } from '@/api/types';
 
-/** One page is plenty for a month of a single provider's bookings, and the
- *  backend caps `limit` at 100. If a provider ever exceeds this in one view,
- *  B6 (a proper unpaginated agenda endpoint) becomes required rather than
- *  merely nice — see providers/docs/roadmap.md §4. */
-const PAGE_LIMIT = 100;
-
 /**
- * Composes the agenda from three endpoints that exist today, rather than
- * blocking the calendar on B6. The shape returned matches what B6 will return,
- * so swapping to the single call later is a change inside this hook only.
+ * Everything the calendar needs to paint a date range, in one round trip.
+ *
+ * ── WHAT THIS USED TO DO ──────────────────────────────────────────────────
+ *
+ * It composed the agenda from three separate endpoints — a paginated
+ * reservation list, the weekly hours, and the exceptions — because B6 did not
+ * exist yet. That version was written to return B6's exact shape precisely so
+ * that adopting the real endpoint would be a change inside this hook and
+ * nowhere else, which is what this is.
+ *
+ * Two things improve, and only one of them is about speed:
+ *
+ * 1. Three requests become one.
+ * 2. The composed version paged the reservation list at 100 rows and silently
+ *    dropped anything past it. A busy provider's month simply lost bookings,
+ *    with nothing to say so. B6 is unpaginated and bounded by range length
+ *    instead — a range over 62 days is refused outright, which is a visible
+ *    failure rather than an invisible truncation.
+ *
+ * ── AND WHY THE KEY IS SHAPED LIKE THE URL ────────────────────────────────
+ *
+ * The home screen asks for today; the calendar asks for the visible month.
+ * Both go through here, and when they ask for the SAME range — which is the
+ * common case on the day view — the shared key means `useResource` dedupes
+ * them into one in-flight request instead of two identical ones firing on the
+ * same mount. That is D4-T15's actual acceptance criterion, and it works
+ * because the key is derived from the request rather than from the caller.
  */
 export function useAgenda(from: string, to: string) {
   const fetcher = useCallback(
-    async (signal: AbortSignal): Promise<AgendaResponse> => {
-      const [reservations, workingHours, exceptions] = await Promise.all([
-        listReservations(
-          {
-            from: tehranDayStart(from).toISOString(),
-            to: tehranDayEnd(to).toISOString(),
-            limit: PAGE_LIMIT,
-          },
-          signal,
-        ),
-        getWorkingHours(signal),
-        listExceptions(signal),
-      ]);
-
-      return {
-        from,
-        to,
-        reservations: reservations.items,
-        workingHours,
-        exceptions,
-      };
-    },
+    (signal?: AbortSignal): Promise<AgendaResponse> =>
+      getAgenda(from, to, signal),
     [from, to],
   );
 
-  return useFetch<AgendaResponse>(fetcher, [from, to]);
+  return useFetch<AgendaResponse>(
+    `providers/me/agenda?from=${from}&to=${to}`,
+    fetcher,
+  );
 }
 
 export type { ProviderReservation, ScheduleException, WorkingHoursDay };

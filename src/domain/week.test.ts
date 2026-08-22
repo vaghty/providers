@@ -11,7 +11,7 @@ import {
   updateRange,
   weekHasErrors,
   type WeekDraft,
-} from '@/features/schedule/weekModel';
+} from '@/domain/week';
 
 function weekWith(dayOfWeek: number, ranges: { start: number; end: number }[]) {
   const draft = emptyWeek();

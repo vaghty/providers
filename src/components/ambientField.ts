@@ -57,11 +57,16 @@ export function createSpawn(rand: () => number): GlyphSpawn {
     // Tighter than clients' ±40°: orderly and tool-like reads calmer, which is
     // what a workspace wants.
     rotate: rand() * 30 - 15,
-    // Still well under the clients app's 0.10–0.20 peak. These sit behind
-    // opaque cards and, in the gutters, on #f6f9fb — where 0.2 alpha of
-    // #0077b6 is a legible blue scribble competing with money figures. At
-    // 0.07–0.12 a stroke lands around #dee8f0, a touch darker than
-    // --color-hair (0.07) and still reading as grain rather than line art.
+    // Still well under the clients app's 0.10-0.20 peak. These sit behind
+    // opaque cards and, in the gutters, on the light page — where 0.2 alpha
+    // of the accent is a legible blue scribble competing with money figures.
+    // At 0.07-0.12 a stroke lands a touch darker than --color-hair (0.07) and
+    // still reads as grain rather than line art.
+    //
+    // Stated as ratios rather than as literal hexes on purpose: the ramp was
+    // repainted from cerulean to azure on 2026-08-21 and the reasoning held
+    // unchanged, because it was always about ALPHA against the page, never
+    // about the specific hue.
     opacity: 0.07 + rand() * 0.05,
     soft: rand() > 0.6,
   };
