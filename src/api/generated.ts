@@ -98,6 +98,40 @@ export interface AdminMetricsResponse {
   providerCancellations: AdminProviderCancellationCount[];
 }
 
+export interface AdminPaymentResponse {
+  id: string;
+  reservationId: string;
+  /**
+   * Deposit or remainder. A booking legitimately has one of each, so this is what tells two rows for the same reservation apart.
+   */
+  purpose: 'deposit' | 'remainder';
+  gateway: 'zarinpal' | 'idpay' | 'zibal' | 'vandar';
+  /** Captured amount, in Rial. */
+  amountRial: number;
+  status: 'pending' | 'succeeded' | 'failed' | 'refunded';
+  gatewayReference: string;
+  gatewayVerificationRef: string | null;
+  verifiedAt: string | null;
+  createdAt: string;
+  /**
+   * Everything already sent back to the card against this payment, in Rial, excluding failed attempts. Zero for nearly every row.
+   */
+  refundedRial: number;
+  /**
+   * The most a further refund may take, in Rial — the server’s own ceiling, not a subtraction for the UI to repeat. Zero on a payment that never succeeded, which is a refusal rather than a rounding: there is nothing to send back from money that never landed.
+   */
+  refundableRial: number;
+  clientName: string | null;
+  clientPhone: string;
+  clientId: string;
+  providerDisplayName: string;
+  providerUsername: string;
+  /**
+   * The appointment this paid for. A payment’s own createdAt is when the card was charged; this is the thing the client will name on the phone.
+   */
+  startTime: string;
+}
+
 export interface AdminProviderCancellationCount {
   providerId: string;
   count: number;
@@ -950,6 +984,16 @@ export interface RefundPaymentDto {
   amountRial?: number;
   /** Why, for the audit trail. */
   reason?: string;
+}
+
+export interface RefundResponse {
+  id: string;
+  /**
+   * Where the request got to. `succeeded` means the gateway accepted it; `pending` means it is committed to the ledger and in flight; `failed` means the ledger movement was reversed and nothing left the platform.
+   */
+  status: 'pending' | 'succeeded' | 'failed';
+  /** What was sent back, in Rial. */
+  amountRial: number;
 }
 
 export interface RegisterPayoutAccountDto {

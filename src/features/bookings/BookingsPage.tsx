@@ -13,6 +13,7 @@ import { jalaliDayMonth, tehranDateOf, tehranTimeLabel } from '@/domain/time';
 import { STATUS_TONE } from '@/features/bookings/statusTone';
 import type { Paginated, ProviderReservation } from '@/api/types';
 import { Button } from '@/ui';
+import { PlusIcon } from '@/components/icons';
 
 type Filter = 'upcoming' | 'past' | 'all';
 
@@ -58,11 +59,24 @@ export function BookingsPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <header>
-        <h1>{strings.nav.bookings}</h1>
-        <p className="mt-1 text-sm text-(--color-text-soft)">
-          همه نوبت‌های ثبت‌شده، با امکان ثبت نتیجه و لغو.
-        </p>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1>{strings.nav.bookings}</h1>
+          <p className="mt-1 text-sm text-(--color-text-soft)">
+            همه نوبت‌های ثبت‌شده، با امکان ثبت نتیجه و لغو.
+          </p>
+        </div>
+        {/* The walk-in entry point lives HERE and not in the nav. It is an
+            action taken while looking at the day's bookings — between two
+            clients, with a third standing at the counter — not a destination
+            somebody navigates to from a menu. */}
+        <Link
+          href="/bookings/walk-in"
+          className="vg-btn vg-btn--secondary vg-btn--sm"
+        >
+          <PlusIcon />
+          {strings.walkIn.open}
+        </Link>
       </header>
 
       <div className="flex flex-wrap items-center gap-2">

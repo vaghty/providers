@@ -47,6 +47,16 @@ const SettingsPage = lazy(() =>
     default: m.SettingsPage,
   })),
 );
+const NotificationsPage = lazy(() =>
+  import('@/features/notifications/NotificationsPage').then((m) => ({
+    default: m.NotificationsPage,
+  })),
+);
+const WalkInPage = lazy(() =>
+  import('@/features/bookings/WalkInPage').then((m) => ({
+    default: m.WalkInPage,
+  })),
+);
 const BookingsPage = lazy(() =>
   import('@/features/bookings/BookingsPage').then((m) => ({
     default: m.BookingsPage,
@@ -116,6 +126,8 @@ const Schedule = shell(SchedulePage);
 const Onboarding = shell(OnboardingPage);
 const Settings = shell(SettingsPage);
 const Bookings = shell(BookingsPage);
+const Notifications = shell(NotificationsPage);
+const WalkIn = shell(WalkInPage);
 
 const Clients = shell(ClientsPage);
 const Stats = shell(StatsPage);
@@ -174,6 +186,12 @@ function Routes() {
       <Route path="/onboarding" component={Onboarding} />
       <Route path="/calendar" component={Calendar} />
       <Route path="/bookings" component={Bookings} />
+      {/* BEFORE `/bookings/:id`. `Switch` is first-match-wins, so declaring
+          this after the parameterised route would resolve `walk-in` as a
+          reservation id and render a detail page for a booking that does not
+          exist — a 404 for a route that is right there. */}
+      <Route path="/bookings/walk-in" component={WalkIn} />
+      <Route path="/notifications" component={Notifications} />
       <Route path="/bookings/:id">
         {(params) => <BookingDetail id={params.id} />}
       </Route>

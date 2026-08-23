@@ -2,6 +2,7 @@ import { Suspense, lazy, type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import {
   ACCOUNT_NAV,
+  MOBILE_NAV,
   PRIMARY_NAV,
   SECONDARY_NAV,
   isActivePath,
@@ -9,6 +10,9 @@ import {
   type NavItem,
 } from '@/components/layout/nav';
 import { useSession } from '@/auth/session';
+import { useResource } from '@/application/resource';
+import { getUnreadNotificationCount } from '@/api/providers';
+import type { UnreadCountResponse } from '@/api/types';
 import { toggleTheme, useTheme } from '@/lib/theme';
 import { strings } from '@/lib/strings';
 import { MenuIcon, MoonIcon, SunIcon } from '@/components/icons';
@@ -19,7 +23,37 @@ import { SetupBanner } from '@/components/layout/SetupBanner';
 // first visit, and it must not sit in the entry chunk's critical path.
 const PwaSurfaces = lazy(() => import('@/pwa/PwaSurfaces'));
 
-function NavLink({ item, current }: { item: NavItem; current: string }) {
+/**
+ * How many notifications this provider has not read.
+ *
+ * A separate, tiny endpoint rather than counting the unread rows of the list:
+ * the badge is on every screen and the list is thirty rows deep, so counting
+ * it here would fetch a page of notifications on every navigation to render
+ * one number.
+ *
+ * Five-minute staleness. A notification is an SMS that already arrived on
+ * their phone — this badge is a reminder to look at the record, not a live
+ * alert, and polling it harder would spend a request per minute for a number
+ * that changes a few times a day.
+ */
+function useUnreadCount(): number {
+  const { data } = useResource<UnreadCountResponse>(
+    'notifications:unread',
+    () => getUnreadNotificationCount(),
+    { staleMs: 5 * 60_000 },
+  );
+  return data?.unread ?? 0;
+}
+
+function NavLink({
+  item,
+  current,
+  badge,
+}: {
+  item: NavItem;
+  current: string;
+  badge?: number;
+}) {
   const active = isActivePath(item.href, current);
   const { Icon } = item;
   return (
@@ -36,6 +70,18 @@ function NavLink({ item, current }: { item: NavItem; current: string }) {
     >
       <Icon />
       {item.label}
+      {badge !== undefined && badge > 0 && (
+        <span className="vg-tab__badge ms-auto">
+          {/* The number, not a bare dot. "You have three things to look at"
+              and "you have something" are different messages, and the dot
+              only ever says the weaker one. */}
+          {new Intl.NumberFormat('fa-IR').format(badge)}
+          <span className="vg-visually-hidden">
+            {' '}
+            {strings.notifications.unread}
+          </span>
+        </span>
+      )}
     </Link>
   );
 }
@@ -44,16 +90,23 @@ function NavGroup({
   items,
   current,
   label,
+  badges,
 }: {
   items: NavItem[];
   current: string;
   label?: string;
+  badges?: Record<string, number>;
 }) {
   return (
     <div className="flex flex-col gap-0.5">
       {label && <p className="vg-card__eyebrow mt-3 mb-1 px-3">{label}</p>}
       {items.map((item) => (
-        <NavLink key={item.href} item={item} current={current} />
+        <NavLink
+          key={item.href}
+          item={item}
+          current={current}
+          badge={badges?.[item.href]}
+        />
       ))}
     </div>
   );
@@ -76,6 +129,7 @@ function ThemeToggle() {
 export function AppShell({ children }: { children: ReactNode }) {
   const [location] = useLocation();
   const { provider } = useSession();
+  const unread = useUnreadCount();
 
   return (
     // No background here on purpose: `body` already paints --color-bg, and an
@@ -99,7 +153,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         <nav className="flex flex-1 flex-col gap-1">
           <NavGroup items={PRIMARY_NAV} current={location} />
           <NavGroup items={SECONDARY_NAV} current={location} label="مدیریت" />
-          <NavGroup items={ACCOUNT_NAV} current={location} label="حساب" />
+          <NavGroup
+            items={ACCOUNT_NAV}
+            current={location}
+            label="حساب"
+            badges={{ '/notifications': unread }}
+          />
         </nav>
 
         {provider && (
@@ -159,8 +218,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-label={strings.nav.more}
         className="vg-glass fixed inset-x-0 bottom-0 z-30 flex justify-around rounded-none border-x-0 border-b-0 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] lg:hidden"
       >
-        {[...PRIMARY_NAV, ACCOUNT_NAV[1]].filter(Boolean).map((item) => {
-          if (!item) return null;
+        {MOBILE_NAV.map((item) => {
           const active = isActivePath(item.href, location);
           const { Icon } = item;
           return (

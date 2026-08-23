@@ -3,12 +3,16 @@ import type {
   AgendaResponse,
   CreateExceptionPayload,
   CreateExceptionResponse,
+  CreateReservationResponse,
   CreateServicePayload,
+  CreateWalkInPayload,
+  MarkReadResponse,
   ListReservationsQuery,
   CalendarFeed,
   Paginated,
   PlatformConfig,
   Provider,
+  ProviderNotification,
   ProviderPhoto,
   ProviderReservation,
   PutWorkingHoursPayload,
@@ -17,6 +21,7 @@ import type {
   ReservationOutcome,
   ScheduleException,
   Service,
+  UnreadCountResponse,
   UpdateProviderPayload,
   UpdateServicePayload,
   WorkingHoursDay,
@@ -251,5 +256,67 @@ export function cancelReservation(id: string, reason?: string): Promise<void> {
     method: 'POST',
     auth: true,
     body: reason ? { reason } : undefined,
+  });
+}
+
+/* --------------------------- notifications --------------------------- */
+
+/**
+ * (B8) The provider's own notification history, newest first.
+ *
+ * These are records of SMS the platform SENT, not an in-app inbox: `status`
+ * is what the gateway did, and `readAt` is whether the provider has looked
+ * at the row here. The two are independent and both matter — a `failed`
+ * notification is the reason a provider says nobody told them about a
+ * booking.
+ */
+export function listNotifications(
+  params: { page?: number; limit?: number } = {},
+  signal?: AbortSignal,
+): Promise<Paginated<ProviderNotification>> {
+  return request<Paginated<ProviderNotification>>(
+    `/providers/me/notifications${query({ ...params })}`,
+    { auth: true, signal },
+  );
+}
+
+export function getUnreadNotificationCount(
+  signal?: AbortSignal,
+): Promise<UnreadCountResponse> {
+  return request<UnreadCountResponse>(
+    '/providers/me/notifications/unread-count',
+    { auth: true, signal },
+  );
+}
+
+/** Omit `ids` to mark everything read — the server's own contract. */
+export function markNotificationsRead(
+  ids?: string[],
+): Promise<MarkReadResponse> {
+  return request<MarkReadResponse>('/providers/me/notifications', {
+    method: 'PATCH',
+    auth: true,
+    body: ids ? { ids } : {},
+  });
+}
+
+/* ------------------------------ walk-ins ----------------------------- */
+
+/**
+ * (B9) Record a booking taken at the door.
+ *
+ * Created already confirmed — there is no checkout to wait for — and it
+ * carries no deposit, no guarantee fee and no commission, because Vaghty did
+ * not find this client. It still cannot overlap an existing booking, and the
+ * phone is required: it is the only identity a client has here, and it is
+ * what joins this visit to their history.
+ */
+export function createWalkIn(
+  payload: CreateWalkInPayload,
+): Promise<CreateReservationResponse> {
+  return request<CreateReservationResponse>('/providers/me/reservations', {
+    method: 'POST',
+    auth: true,
+    body: payload,
   });
 }

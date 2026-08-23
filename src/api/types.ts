@@ -57,6 +57,7 @@ import type {
   ProviderResponse,
   PublicConfigResponse,
   PutWorkingHoursDto,
+  CreateWalkInDto,
   ReservationDetailResponse,
   ReservationLineItemSummary,
   ServiceResponse,
@@ -75,6 +76,7 @@ export type {
   CalendarFeedResponse,
   CancellationPolicySnapshot,
   CreateExceptionResponse,
+  CreateReservationResponse,
   DeeplinkResponse,
   EarningsResponse,
   KnownClientEntryDto,
@@ -105,6 +107,7 @@ export type {
   StatsTimeseriesPointResponse,
   StatsTimeseriesResponse,
   TopServiceResponse,
+  UnreadCountResponse,
   UsernameAvailabilityResponse,
   WalletBalanceResponse,
   WalletEntryResponse,
@@ -196,6 +199,8 @@ export type TopService = TopServiceResponse;
 export type ProviderClient = ProviderClientResponse;
 export type ProviderClientDetail = ProviderClientDetailResponse;
 export type ProviderNotification = NotificationResponse;
+export type CreateWalkInPayload = CreateWalkInDto;
+
 export type NotificationTemplate = NotificationResponse['template'];
 export type KnownClient = KnownClientResponse;
 export type Deeplink = DeeplinkResponse;

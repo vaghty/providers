@@ -1,5 +1,6 @@
 import type { ComponentType, SVGProps } from 'react';
 import {
+  BellIcon,
   CalendarIcon,
   ChartIcon,
   ClockIcon,
@@ -34,11 +35,28 @@ export const SECONDARY_NAV: NavItem[] = [
 ];
 
 export const ACCOUNT_NAV: NavItem[] = [
+  { href: '/notifications', label: strings.nav.notifications, Icon: BellIcon },
   { href: '/profile', label: strings.nav.profile, Icon: UserIcon },
   { href: '/settings', label: strings.nav.settings, Icon: SettingsIcon },
 ];
 
 export const ALL_NAV = [...PRIMARY_NAV, ...SECONDARY_NAV, ...ACCOUNT_NAV];
+
+/**
+ * What the mobile bottom bar shows: the four primary destinations plus
+ * settings.
+ *
+ * Named by HREF, not by `ACCOUNT_NAV[1]`, which is what it was. That index
+ * silently became «پروفایل» the moment notifications were inserted at the
+ * top of the account group — a fifth tab quietly changing what it does,
+ * with nothing failing and no test noticing. A lookup by href either finds
+ * the route or the `find` returns undefined and the bar renders four items;
+ * neither outcome is a different destination behind the same icon.
+ */
+export const MOBILE_NAV: NavItem[] = [
+  ...PRIMARY_NAV,
+  ...ACCOUNT_NAV.filter((item) => item.href === '/settings'),
+];
 
 /**
  * Pure so it can be unit-tested without rendering a router.
