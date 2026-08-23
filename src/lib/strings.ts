@@ -1,4 +1,5 @@
 import { ApiError } from '@/api/errors';
+import { faDigits } from '@/domain/money';
 
 /**
  * Every Persian string in the app lives here. One module means one place to
@@ -199,6 +200,106 @@ export const strings = {
     revokeAction: 'باطل کن',
     revoked: 'لینک باطل شد.',
     copyLink: 'کپی لینک',
+  },
+
+  stats: {
+    title: 'آمار',
+    subtitle: 'در بازه‌ی انتخاب‌شده',
+
+    range7: '۷ روز',
+    range30: '۳۰ روز',
+    range90: '۹۰ روز',
+    range365: 'یک سال',
+    rangeLabel: 'بازه‌ی زمانی',
+    rangeResolved: (from: string, to: string) => `از ${from} تا ${to}`,
+
+    bookings: 'نوبت‌ها',
+    completed: 'انجام‌شده',
+    cancelled: 'لغوشده',
+    noShow: 'غیبت مشتری',
+    grossRevenue: 'گردش کل',
+    netEarned: 'سهم شما',
+    averageTicket: 'میانگین هر نوبت',
+    completionRate: 'نرخ انجام',
+    noShowRate: 'نرخ غیبت',
+
+    // The two numbers are routinely mistaken for each other, and the gap
+    // between them is the commission plus the cancellation splits. Saying so
+    // once under the KPI row prevents the support message.
+    revenueNote:
+      '«گردش کل» قیمت خدماتی است که مشتری پرداخت کرده و «سهم شما» چیزی است که پس از کارمزد و تسویه‌ی لغوها برای شما می‌ماند.',
+
+    trendTitle: 'روند',
+    trendBookings: 'نوبت',
+    trendRevenue: 'گردش',
+    bucketDay: 'روزانه',
+    bucketWeek: 'هفتگی',
+
+    topServicesTitle: 'پردرآمدترین خدمات',
+    topServicesEmpty: 'در این بازه خدمتی به سرانجام نرسیده است.',
+    serviceBookings: (n: string) => `${n} نوبت`,
+
+    hoursTitle: 'ساعت‌های شلوغ',
+    hoursEmpty: 'در این بازه نوبتی ثبت نشده است.',
+    busiestHour: (hour: number, count: number) =>
+      `شلوغ‌ترین ساعت شما ${faDigits(hour)} است — ${faDigits(count)} نوبت.`,
+    hourBookings: (hour: number, count: number) =>
+      `ساعت ${faDigits(hour)}: ${faDigits(count)} نوبت`,
+
+    clientsTitle: 'مشتری‌ها',
+    newClients: 'مشتری تازه',
+    returningClients: 'مشتری برگشته',
+    distinctClients: 'مشتری یکتا',
+    repeatRate: 'نرخ بازگشت',
+    // Stated because the number is otherwise ambiguous: "returning" is
+    // measured against ever, not against this window.
+    newClientNote:
+      '«مشتری تازه» یعنی کسی که پیش از این هرگز از شما نوبت نگرفته بود — نه فقط در این بازه.',
+
+    empty: 'در این بازه داده‌ای نیست',
+    emptyHint: 'بازه‌ی بلندتری را انتخاب کنید یا تا ثبت اولین نوبت‌ها صبر کنید.',
+  },
+
+  crm: {
+    intro:
+      'هر کسی که تا حالا از شما نوبت گرفته، اینجاست — با تعداد مراجعه، ارزش کل و غیبت‌ها.',
+    searchLabel: 'جست‌وجو',
+    searchPlaceholder: 'نام یا شماره',
+    sortLabel: 'مرتب‌سازی',
+    sortRecent: 'آخرین مراجعه',
+    sortVisits: 'بیشترین مراجعه',
+    sortValue: 'بیشترین ارزش',
+    sortName: 'نام',
+
+    visits: (n: string) => `${n} مراجعه`,
+    lifetimeValue: 'ارزش کل',
+    noShows: (n: string) => `${n} غیبت`,
+    lastVisit: (date: string) => `آخرین مراجعه: ${date}`,
+    neverVisited: 'هنوز مراجعه‌ای ثبت نشده',
+    noName: 'بدون نام',
+
+    empty: 'هنوز مشتری‌ای ندارید',
+    emptyHint: 'با ثبت اولین نوبت، مشتری اینجا نمایش داده می‌شود.',
+    noResults: 'مشتری‌ای با این مشخصات پیدا نشد',
+
+    detailTitle: 'پرونده‌ی مشتری',
+    back: 'بازگشت به فهرست',
+    historyTitle: 'نوبت‌های اخیر',
+    historyEmpty: 'نوبتی ثبت نشده است.',
+    historyBounded: 'فقط نوبت‌های اخیر نمایش داده می‌شود.',
+
+    onRoster: 'در فهرست مشتری‌های خودم',
+    onRosterHint: 'رزروهای این شماره مشمول کارمزد نمی‌شود.',
+    notOnRoster: 'در فهرست مشتری‌های خودم نیست',
+
+    credibilityTitle: 'اعتبار مشتری',
+    // The tier is platform-wide, and a provider reading it on their own CRM
+    // will otherwise assume it describes their relationship with this person.
+    credibilityNote:
+      'این رتبه از رفتار مشتری در کل وقتی می‌آید، نه فقط نزد شما.',
+    credibilityFloor: (percent: string) =>
+      `حداقل ودیعه‌ی این مشتری ${percent}٪ است.`,
+    credibilityNoFloor: 'حداقل ودیعه‌ی ویژه‌ای برای این مشتری تعیین نشده.',
   },
 
   auth: {
@@ -435,6 +536,17 @@ export const strings = {
     TOO_MANY_REQUESTS: 'درخواست‌های شما زیاد بود. کمی بعد دوباره تلاش کنید.',
     INTERNAL_SERVER_ERROR: 'خطایی در سرور رخ داد. کمی بعد دوباره تلاش کنید.',
   } as Record<string, string>,
+
+  // The five platform-wide credibility tiers, in the words a PROVIDER reads
+  // on a client's file. Deliberately descriptive rather than judgemental:
+  // the provider is being told what terms apply, not asked for a verdict.
+  credibilityTier: {
+    new: 'تازه‌وارد',
+    good: 'خوش‌حساب',
+    watch: 'زیر نظر',
+    restricted: 'پیش‌پرداخت کامل',
+    suspended: 'معلق',
+  },
 
   status: {
     held: 'در انتظار پرداخت',

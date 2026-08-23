@@ -9,7 +9,6 @@ import { BrandLoader } from '@/components/BrandLoader';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { LandingPage } from '@/features/landing/LandingPage';
 import { HomePage } from '@/features/home/HomePage';
-import { Placeholder } from '@/app/Placeholder';
 import { hasSeenSetup } from '@/features/onboarding/setupState';
 
 // Statically false in production, so Rollup drops the gallery chunk entirely.
@@ -73,6 +72,13 @@ const ProfilePage = lazy(() =>
     default: m.ProfilePage,
   })),
 );
+// Lazy like its siblings, and worth being lazy: the charts and the
+// downsampler are dead weight on every route that is not /stats.
+const StatsPage = lazy(() =>
+  import('@/features/stats/StatsPage').then((m) => ({
+    default: m.StatsPage,
+  })),
+);
 
 /**
  * Shown while a route chunk downloads. The branded mark rather than a generic
@@ -111,10 +117,8 @@ const Onboarding = shell(OnboardingPage);
 const Settings = shell(SettingsPage);
 const Bookings = shell(BookingsPage);
 
-// Phases not yet built. Each names its roadmap phase so an unfinished screen
-// is self-documenting rather than mysteriously blank.
 const Clients = shell(ClientsPage);
-const Stats = shell(() => <Placeholder title="آمار" phase="فاز ۷" />);
+const Stats = shell(StatsPage);
 const Earnings = shell(EarningsPage);
 const Profile = shell(ProfilePage);
 

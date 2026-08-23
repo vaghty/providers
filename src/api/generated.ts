@@ -340,6 +340,37 @@ export interface CreateWalkInDto {
   clientName?: string;
 }
 
+export interface CredibilityResponse {
+  /**
+   * The tier this client is in platform-wide. `new` and `good` carry no penalty; `watch` is a warning with no financial effect; `restricted` means a 100% deposit floor everywhere; `suspended` means the account cannot book until a human reviews it.
+   */
+  tier: 'new' | 'good' | 'watch' | 'restricted' | 'suspended';
+  /**
+   * The personal deposit floor this tier earns, in basis points. Zero for most clients, and zero is the normal state — the service and platform floors still apply on top of it either way.
+   */
+  minDepositBp: number;
+  /** No-shows inside the rolling window. */
+  noShowCount: number;
+  /**
+   * Cancellations late enough to have cost the provider money. Tracked separately from no-shows because it is a weaker signal and does not by itself raise the floor.
+   */
+  lateCancelCount: number;
+  /** Visits completed inside the window. */
+  completedCount: number;
+  /**
+   * How long a strike counts against this client, in days. Returned rather than hard-coded in the app because it is an admin-editable platform setting, and a UI that states the wrong number is worse than one that states none.
+   */
+  windowDays: number;
+  /**
+   * How many no-shows inside the window it takes to reach the 100% floor. Also admin-editable, and what lets the app say "one more" precisely instead of vaguely.
+   */
+  strikesToMaxFloor: number;
+  /**
+   * When the OLDEST strike still counting leaves the window — the moment this record improves on its own, with no further action. Null when there is nothing to age out, which is the ordinary case.
+   */
+  restoresAt: string | null;
+}
+
 export interface DayAvailabilityResponse {
   date: string;
   open: UtcIntervalResponse[];
@@ -890,9 +921,13 @@ export interface QuoteResponse {
   /** Owed at the salon: totalPriceRial − depositRial. */
   remainderRial: number;
   /**
-   * Which rule set the floor, so a UI can say "this salon asks for 50%" rather than only showing a number.
+   * Which rule set the floor, so a UI can say "this salon asks for 50%" rather than only showing a number. `credibility` means the caller's own history raised it, and is returned only on an authenticated quote and only about the caller. Ties resolve downward — a credibility floor that merely matches what the salon already asked for is not reported as credibility, because it changed nothing.
    */
-  floorReason: 'service' | 'platform';
+  floorReason: 'service' | 'platform' | 'credibility';
+  /**
+   * The caller's own credibility-derived deposit floor, in basis points. Zero for an anonymous quote and for any client with no strikes — which is nearly all of them. Present so a UI can name the amount rather than only the reason, and so it can tell "your floor is 100%" apart from "your floor is 0% and the salon asks 100%", which `floorReason` alone collapses.
+   */
+  credibilityFloorBp: number;
   /**
    * True when the basket totals zero. Free bookings take no deposit and no guarantee fee, and confirm without a gateway round-trip.
    */
@@ -1043,6 +1078,16 @@ export interface SearchResultResponse {
    * True when this result occupies a PAID placement. Must be shown as such — see the class comment.
    */
   sponsored: boolean;
+  /**
+   * The provider's cover photo — portfolio index 0, the image they chose to represent themselves. Null when they have uploaded none, which a card must handle rather than assume away; a placeholder is correct and a broken image is not. Already public on the profile, so this discloses nothing new — it saves a request per card, not a permission.
+   */
+  coverPhotoUrl: string | null;
+  /** How many bookable services this provider currently offers. */
+  serviceCount: number;
+  /**
+   * The cheapest active service, in Rial — the "from X" on a card. Null when the provider has no active services, which is distinct from a price of zero and must not be rendered as «۰ تومان».
+   */
+  startingPriceRial: number | null;
 }
 
 export interface ServiceResponse {
