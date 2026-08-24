@@ -1,18 +1,22 @@
 import { useState } from 'react';
 import { useSession } from '@/auth/session';
 import { PhotosCard } from '@/features/profile/PhotosCard';
+import { ProfileEditorCard } from '@/features/profile/ProfileEditorCard';
+import { PublicPreviewCard } from '@/features/profile/PublicPreviewCard';
 import { strings } from '@/lib/strings';
 import type { ProviderPhoto } from '@/api/types';
-import { Card } from '@/ui';
 
 /**
  * The provider's public-facing profile.
  *
- * Today this is the photo gallery — the part that was entirely unreachable
- * from the panel while `PATCH /providers/me/photos/order` (B11) sat unused
- * since Day 3. The editable profile fields and the public preview are Phase
- * 10 (D8-T06) and land on this same route, so this is the first section of a
- * screen rather than a screen of its own.
+ * Three sections, in the order a provider works through them: the fields they
+ * write, the photos they upload, and then what the two produce — the page a
+ * stranger actually sees.
+ *
+ * The preview is last and is not a mock-up: it re-fetches the public endpoint
+ * unauthenticated, so it shows what is really being served rather than what
+ * this app believes it saved. That distinction is the whole value of having
+ * one — a preview rendered from local state can only ever agree with itself.
  */
 export function ProfilePage() {
   const { provider, reloadProvider } = useSession();
@@ -32,6 +36,8 @@ export function ProfilePage() {
         </p>
       </header>
 
+      <ProfileEditorCard />
+
       <PhotosCard
         photos={photos}
         onChange={(next) => {
@@ -43,11 +49,7 @@ export function ProfilePage() {
         }}
       />
 
-      <Card>
-        <p className="text-sm text-(--color-text-soft)">
-          {strings.profile.editorComing}
-        </p>
-      </Card>
+      <PublicPreviewCard username={provider.username} />
     </div>
   );
 }

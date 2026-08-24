@@ -47,6 +47,11 @@ const SettingsPage = lazy(() =>
     default: m.SettingsPage,
   })),
 );
+const SubscriptionPage = lazy(() =>
+  import('@/features/subscription/SubscriptionPage').then((m) => ({
+    default: m.SubscriptionPage,
+  })),
+);
 const NotificationsPage = lazy(() =>
   import('@/features/notifications/NotificationsPage').then((m) => ({
     default: m.NotificationsPage,
@@ -125,6 +130,7 @@ const Services = shell(ServicesPage);
 const Schedule = shell(SchedulePage);
 const Onboarding = shell(OnboardingPage);
 const Settings = shell(SettingsPage);
+const Subscription = shell(SubscriptionPage);
 const Bookings = shell(BookingsPage);
 const Notifications = shell(NotificationsPage);
 const WalkIn = shell(WalkInPage);
@@ -202,6 +208,7 @@ function Routes() {
       <Route path="/stats" component={Stats} />
       <Route path="/earnings" component={Earnings} />
       <Route path="/profile" component={Profile} />
+      <Route path="/subscription" component={Subscription} />
       <Route path="/settings" component={Settings} />
 
       <Route>

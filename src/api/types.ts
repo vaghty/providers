@@ -55,6 +55,12 @@ import type {
   PayoutResponse,
   ProviderReservationResponse,
   ProviderResponse,
+  PublicProviderResponse,
+  SubscriptionResponse,
+  SubscriptionPlanResponse,
+  SubscriptionPlansResponse,
+  SubscribeResponse,
+  CreditBalancesResponse,
   PublicConfigResponse,
   PutWorkingHoursDto,
   CreateWalkInDto,
@@ -121,6 +127,14 @@ export type CalendarFeed = CalendarFeedResponse;
 export type AuthTokens = AuthTokensResponse;
 export type Provider = ProviderResponse;
 export type UpdateProviderPayload = UpdateProviderDto;
+/** The provider's own page as a stranger receives it — the D8-T06 preview. */
+export type PublicProvider = PublicProviderResponse;
+export type Subscription = SubscriptionResponse;
+export type SubscriptionPlan = SubscriptionPlanResponse;
+export type SubscriptionPlans = SubscriptionPlansResponse;
+export type SubscribeResult = SubscribeResponse;
+export type CreditBalances = CreditBalancesResponse;
+export type SubscriptionPlanCode = SubscriptionPlanResponse['code'];
 export type Service = ServiceResponse;
 export type CreateServicePayload = CreateServiceDto;
 export type UpdateServicePayload = UpdateServiceDto;

@@ -14,6 +14,11 @@ import type {
   Provider,
   ProviderNotification,
   ProviderPhoto,
+  PublicProvider,
+  Subscription,
+  SubscriptionPlans,
+  SubscribeResult,
+  CreditBalances,
   ProviderReservation,
   PutWorkingHoursPayload,
   PutWorkingHoursResponse,
@@ -95,6 +100,23 @@ export function checkUsername(
     `/providers/me/username/available${query({ u: username })}`,
     { auth: true, signal },
   );
+}
+
+/**
+ * The provider's own page exactly as the public API serves it (D8-T06).
+ *
+ * Unauthenticated on purpose — `auth: true` here would fetch the page as the
+ * signed-in provider and prove nothing. The question this preview answers is
+ * "what does a stranger see", and the only honest way to answer it is to ask
+ * the way a stranger does. It is also the endpoint that omits phone, status
+ * and subscription, so a field appearing here that should not is visible
+ * rather than assumed.
+ */
+export function getPublicProfile(
+  username: string,
+  signal?: AbortSignal,
+): Promise<PublicProvider> {
+  return request<PublicProvider>(`/public/providers/${username}`, { signal });
 }
 
 export function uploadPhoto(file: File): Promise<ProviderPhoto> {
@@ -318,5 +340,57 @@ export function createWalkIn(
     method: 'POST',
     auth: true,
     body: payload,
+  });
+}
+
+/* -------------------- subscription & credits (D8-T07) ----------------- */
+
+/**
+ * Every route in this group answers **501 FEATURE_DISABLED** while the plan
+ * engine is switched off, deliberately, because "built but not switched on
+ * here" is a different fact from "no such endpoint". The screens treat that
+ * as a STATE, not an error — which is what makes the flag flippable without
+ * a release.
+ *
+ * `getCredits` is the exception and is not flagged: credits can be granted by
+ * an admin or bought outright, so a provider on the free plan may hold a real
+ * balance, and hiding it behind the subscription flag would hide money.
+ */
+export function getSubscription(
+  signal?: AbortSignal,
+): Promise<Subscription> {
+  return request<Subscription>('/providers/me/subscription', {
+    auth: true,
+    signal,
+  });
+}
+
+export function listPlans(signal?: AbortSignal): Promise<SubscriptionPlans> {
+  return request<SubscriptionPlans>('/providers/me/subscription/plans', {
+    auth: true,
+    signal,
+  });
+}
+
+export function subscribe(planCode: string): Promise<SubscribeResult> {
+  return request<SubscribeResult>('/providers/me/subscription', {
+    method: 'POST',
+    auth: true,
+    body: { planCode },
+  });
+}
+
+/** Stops auto-renewal. The period already paid for is honoured to its end. */
+export function cancelSubscription(): Promise<{ ok: boolean }> {
+  return request<{ ok: boolean }>('/providers/me/subscription', {
+    method: 'DELETE',
+    auth: true,
+  });
+}
+
+export function getCredits(signal?: AbortSignal): Promise<CreditBalances> {
+  return request<CreditBalances>('/providers/me/credits', {
+    auth: true,
+    signal,
   });
 }

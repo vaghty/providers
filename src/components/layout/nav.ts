@@ -37,6 +37,11 @@ export const SECONDARY_NAV: NavItem[] = [
 export const ACCOUNT_NAV: NavItem[] = [
   { href: '/notifications', label: strings.nav.notifications, Icon: BellIcon },
   { href: '/profile', label: strings.nav.profile, Icon: UserIcon },
+  {
+    href: '/subscription',
+    label: strings.nav.subscription,
+    Icon: WalletIcon,
+  },
   { href: '/settings', label: strings.nav.settings, Icon: SettingsIcon },
 ];
 

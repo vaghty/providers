@@ -1,5 +1,6 @@
 import { ApiError } from '@/api/errors';
 import { faDigits } from '@/domain/money';
+import { CLIENTS_HOST } from '@/lib/env';
 
 /**
  * Every Persian string in the app lives here. One module means one place to
@@ -22,6 +23,7 @@ export const strings = {
     stats: 'آمار',
     earnings: 'درآمد',
     profile: 'پروفایل',
+    subscription: 'اشتراک و اعتبار',
     settings: 'تنظیمات',
     notifications: 'اعلان‌ها',
     more: 'بیشتر',
@@ -393,7 +395,10 @@ export const strings = {
       },
       {
         title: 'لینک اختصاصی‌تان را بگیرید',
-        body: 'یک نشانی کوتاه مثل vaghty.com/reza که در بیوی اینستاگرام یا واتساپ می‌گذارید.',
+        // Interpolated, not spelled out: this example named vaghty.com while
+        // the real link was built from CLIENTS_BASE_URL, and the two stopped
+        // agreeing when the booking app moved to its own subdomain.
+        body: `یک نشانی کوتاه مثل ${CLIENTS_HOST}/reza که در بیوی اینستاگرام یا واتساپ می‌گذارید.`,
       },
       {
         title: 'مشتری نوبت می‌گیرد و پرداخت می‌کند',
@@ -474,8 +479,12 @@ export const strings = {
     disabledTitle: 'پرداخت آنلاین هنوز فعال نیست',
     disabledBody:
       'تا زمانی که درگاه پرداخت فعال شود، فقط خدمات رایگان شما قابل رزرو هستند. خدمات دارای قیمت در صفحه عمومی نمایش داده می‌شوند اما مشتری نمی‌تواند آن‌ها را رزرو کند.',
+    // Re-read on Day 8 against what is now true: walk-in booking shipped on
+    // Day 7, so «create a zero-price service» is no longer the only way to
+    // record a booking today — and telling a provider to distort their price
+    // list when they no longer have to is bad advice, not just stale copy.
     disabledHint:
-      'اگر می‌خواهید همین حالا نوبت بگیرید، می‌توانید یک خدمت با قیمت صفر بسازید.',
+      'برای ثبت نوبت‌های حضوری می‌توانید از «ثبت نوبت حضوری» استفاده کنید؛ این مسیر به پرداخت آنلاین نیازی ندارد.',
     notBookable: 'فعلاً غیرقابل رزرو',
     free: 'رایگان',
     freeNoFee: 'بدون کارمزد',
@@ -483,8 +492,80 @@ export const strings = {
 
   profile: {
     subtitle: 'آنچه مشتری در صفحه‌ی عمومی شما می‌بیند.',
-    editorComing:
-      'ویرایش نام، معرفی و نشانی در فاز ۱۰ به همین صفحه اضافه می‌شود.',
+    editorTitle: 'اطلاعات صفحه‌ی عمومی',
+    displayName: 'نام کسب‌وکار',
+    displayNameHint: 'همین نام در نتایج جستجو و بالای صفحه‌ی شما دیده می‌شود.',
+    category: 'دسته‌بندی',
+    bio: 'معرفی',
+    bioHint: 'یکی دو خط دربارهٔ کارتان. مشتری تازه معمولاً همین را می‌خواند.',
+    address: 'نشانی',
+    addressHint: 'نشانی دقیق؛ مشتری با همین شما را پیدا می‌کند.',
+    save: 'ذخیره',
+    saving: 'در حال ذخیره…',
+    saved: 'تغییرات ذخیره شد.',
+    previewTitle: 'پیش‌نمایش عمومی',
+    previewHint:
+      'دقیقاً همان چیزی که یک مشتری بدون ورود به حساب می‌بیند — نه بیشتر.',
+    previewOpen: 'باز کردن صفحه‌ی عمومی',
+    previewRefresh: 'به‌روزرسانی پیش‌نمایش',
+    previewEmpty: 'صفحه‌ی عمومی شما هنوز چیزی برای نمایش ندارد.',
+    previewNoServices: 'هنوز خدمتی برای نمایش ثبت نشده است.',
+    previewNoPhotos: 'هنوز تصویری بارگذاری نشده است.',
+    previewNoBio: 'معرفی ننوشته‌اید.',
+    previewNoAddress: 'نشانی ثبت نشده است.',
+    previewNoReviews: 'هنوز نظری ثبت نشده است.',
+    // Not «۰ از ۵»: a new business with no reviews must never render as a
+    // zero-star one, and the server sends null precisely so we do not.
+    rating: (average: string, count: string) => `${average} از ۵ (${count} نظر)`,
+    fromPrice: (percent: string) => `پیش‌پرداخت از ${percent}`,
+  },
+
+  subscription: {
+    subtitle: 'پلن شما و اعتبارهایی که در اختیار دارید.',
+    title: 'اشتراک',
+    // 501 is «switched off», not «broken». A provider told the panel failed
+    // calls support; one told the feature is not on yet has been told the
+    // truth.
+    featureOff:
+      'این بخش هنوز برای شما فعال نشده است. به‌محض فعال‌شدن، همین‌جا در دسترس خواهد بود.',
+    currentTitle: 'پلن فعلی',
+    plansTitle: 'پلن‌ها',
+    plansEmpty: 'فعلاً پلنی برای انتخاب وجود ندارد.',
+    creditsTitle: 'اعتبارها',
+    creditsHint:
+      'اعتبار پیامک و اعتبار دیده‌شدن. این‌ها مستقل از پلن هم قابل خریدند.',
+    smsCredits: 'اعتبار پیامک',
+    visibilityCredits: 'اعتبار دیده‌شدن',
+    free: 'رایگان',
+    perMonth: (amount: string) => `${amount} در ماه`,
+    included: (sms: string, visibility: string) =>
+      `${sms} پیامک و ${visibility} اعتبار دیده‌شدن در هر دوره`,
+    currentPlan: 'پلن فعلی شما',
+    choose: 'انتخاب این پلن',
+    subscribed: 'پلن شما تغییر کرد.',
+    confirmTitle: 'تغییر پلن',
+    confirmBody: (name: string, price: string) =>
+      `با انتخاب «${name}»، مبلغ ${price} همین حالا از کیف پول شما کسر می‌شود و یک دوره‌ی یک‌ماهه آغاز می‌شود.`,
+    cancel: 'قطع تمدید خودکار',
+    cancelTitle: 'قطع تمدید خودکار',
+    cancelBody:
+      'دوره‌ای که پرداخت کرده‌اید تا پایانش برقرار می‌ماند؛ فقط تمدید خودکار انجام نمی‌شود.',
+    cancelConfirm: 'قطع تمدید',
+    cancelled: 'تمدید خودکار قطع شد.',
+    renewalOff: 'بدون تمدید خودکار',
+    renewsOn: (date: string) => `تمدید خودکار در ${date}`,
+    endsOn: (date: string) => `تا ${date} فعال است`,
+    planName: {
+      free: 'رایگان',
+      pro: 'حرفه‌ای',
+      chain: 'زنجیره‌ای',
+    } as Record<string, string>,
+    status: {
+      trialing: 'دوره‌ی آزمایشی',
+      active: 'فعال',
+      expired: 'منقضی',
+      suspended: 'تعلیق‌شده',
+    } as Record<string, string>,
   },
 
   photos: {

@@ -132,6 +132,31 @@ export interface AdminPaymentResponse {
   startTime: string;
 }
 
+export interface AdminPayoutResponse {
+  id: string;
+  providerId: string;
+  periodStart: string;
+  periodEnd: string;
+  totalAmountRial: number;
+  status: 'pending' | 'paid';
+  paidAt: string | null;
+  lineItems: PayoutLineItemResponse[];
+  /**
+   * The business being paid. An operator holding a bank screen cannot act on a UUID.
+   */
+  providerDisplayName: string;
+  /** E.164, for the call that follows a query. */
+  providerPhone: string;
+  /**
+   * Current provider wallet balance. Negative means money is owed TO the platform — the state that blocks a payout.
+   */
+  providerWalletBalanceRial: number;
+  /**
+   * Why this payout must not be sent, or null when it may be. Server-decided, and the same vocabulary the provider sees on their own earnings screen.
+   */
+  payoutBlockedReason: 'no_account' | 'account_unverified' | 'negative_balance' | null | null;
+}
+
 export interface AdminProviderCancellationCount {
   providerId: string;
   count: number;
@@ -304,6 +329,16 @@ export interface CreateExceptionResponse {
   warnings: ScheduleWarning[];
 }
 
+export interface CreateLeadDto {
+  name: string;
+  /** Iranian mobile number. */
+  phone: string;
+  topic: 'investment' | 'partnership' | 'other';
+  source?: 'investors_page' | 'landing';
+  message?: string;
+  website?: string;
+}
+
 export interface CreateReservationDto {
   providerUsername: string;
   /** One or more service ids to book together; durations/prices are summed. */
@@ -405,6 +440,13 @@ export interface CredibilityResponse {
   restoresAt: string | null;
 }
 
+export interface CreditBalancesResponse {
+  /** Remaining SMS credits. */
+  sms: number;
+  /** Remaining visibility credits. */
+  visibility: number;
+}
+
 export interface DayAvailabilityResponse {
   date: string;
   open: UtcIntervalResponse[];
@@ -476,6 +518,51 @@ export interface ExceptionResponse {
   note: string | null;
 }
 
+export interface FinancePositionResponse {
+  /** What our ledger says sits in the Vandar pool. */
+  cashVandarRial: number;
+  /** Deposits held against appointments not yet settled. */
+  escrowOutstandingRial: number;
+  /** Client wallet credit — money we owe clients. */
+  clientLiabilityRial: number;
+  /** Positive provider wallets — money we owe providers. */
+  providerLiabilityRial: number;
+  /**
+   * Negative provider wallets, reported positive: money owed *to* us. Split from `providerLiabilityRial` rather than netted, because a net figure understates what we owe everyone else.
+   */
+  providerDebitRial: number;
+  /** escrow + client + provider liabilities. */
+  totalLiabilityRial: number;
+  /**
+   * cash − liabilities. Should be >= 0 at all times; negative means the platform has spent custodial money.
+   */
+  platformSurplusRial: number;
+}
+
+export interface GmvReportResponse {
+  from: string;
+  to: string;
+  rows: GmvRowResponse[];
+}
+
+export interface GmvRowResponse {
+  /** Tehran month, YYYY-MM. */
+  period: string;
+  bookings: number;
+  /**
+   * Service value transacted, including remainders settled in cash — larger than what moved through the platform.
+   */
+  gmvRial: number;
+  /** What actually moved through the gateway. */
+  capturedRial: number;
+  commissionRial: number;
+  guaranteeFeeRial: number;
+  /**
+   * (commission + guarantee fee) ÷ GMV, in basis points. Computed here rather than in the client so every consumer reports the same take rate.
+   */
+  takeRateBp: number;
+}
+
 export interface HourBucketResponse {
   /** Tehran wall-clock hour. */
   hour: number;
@@ -493,6 +580,10 @@ export interface KnownClientResponse {
   label: string | null;
   /** Only suppresses commission for bookings made AFTER this moment. */
   registeredAt: string;
+}
+
+export interface LeadAcceptedResponse {
+  accepted: boolean;
 }
 
 export interface LedgerAccountResponse {
@@ -516,6 +607,13 @@ export interface LedgerAccountResponse {
 export interface LedgerPostingResponse {
   id: string;
   accountId: string;
+  /**
+   * Which account this leg moved. Served alongside the id because a leg identified only by a UUID tells an auditor that money moved and not where — and the account list is paginated, so the app cannot reliably resolve the id itself.
+   */
+  accountKind: 'cash_vandar' | 'cash_in_transit' | 'client_wallet' | 'provider_wallet' | 'escrow' | 'revenue_guarantee_fee' | 'revenue_commission' | 'revenue_instant_settlement' | 'revenue_subscription' | 'revenue_visibility' | 'expense_gateway_wage' | 'expense_settlement_wage' | 'expense_compensation';
+  accountOwnerType: 'client' | 'provider' | 'platform' | 'reservation';
+  /** Null for the platform singletons. */
+  accountOwnerId: string | null;
   /**
    * Accounting-signed, in Rial. The legs of one transaction sum to zero — a deferred constraint in the database enforces it, so a row here that does not balance cannot exist.
    */
@@ -572,6 +670,10 @@ export interface NotificationResponse {
   /** Null means unread. Set once and never moved by a re-read. */
   readAt: string | null;
   createdAt: string;
+}
+
+export interface OkResponse {
+  ok: boolean;
 }
 
 export interface OtpRequestResponse {
@@ -656,6 +758,14 @@ export interface PlatformSettingItemResponse {
   max: number;
   unit: string;
   description: string;
+  /**
+   * The lowest value this knob may take GIVEN what the others currently say — `min`, raised by any cross-key invariant that depends on it. Equal to `min` for the eight knobs that stand alone.
+   */
+  effectiveMin: number;
+  /**
+   * The highest value this knob may take given the others. Editing another knob can move this one, which is why both bounds travel with every read rather than being cached by the client.
+   */
+  effectiveMax: number;
 }
 
 export interface PlatformSettingResponse {
@@ -968,6 +1078,35 @@ export interface QuoteResponse {
   isFree: boolean;
 }
 
+export interface ReconcileResultResponse {
+  runDate: string;
+  status: 'pending' | 'matched' | 'mismatch' | 'unavailable';
+  differenceRial: number | null;
+  /**
+   * True only when the two sides agree. False covers both a real mismatch and an unreachable gateway — read `status` to tell them apart.
+   */
+  matched: boolean;
+}
+
+export interface ReconciliationRunResponse {
+  runDate: string;
+  /**
+   * `unavailable` means Vandar could not be reached — an operational problem. `mismatch` means the two sides disagree — a money incident. They are deliberately different statuses.
+   */
+  status: 'pending' | 'matched' | 'mismatch' | 'unavailable';
+  ledgerCashRial: number | null;
+  gatewayBalanceRial: number | null;
+  /** gateway − ledger. Negative means the pool is short. */
+  differenceRial: number | null;
+  /** Ledger self-consistency, independent of anything Vandar says. */
+  invariantsHealthy: boolean;
+  completedAt: string | null;
+}
+
+export interface ReconciliationRunsResponse {
+  runs: ReconciliationRunResponse[];
+}
+
 export interface RecordOutcomeDto {
   outcome: 'completed' | 'no_show_client';
 }
@@ -1085,6 +1224,22 @@ export interface ReservationMoneyResponse {
 export interface ResolveDisputeDto {
   resolution: 'upheld' | 'overturned';
   note?: string;
+}
+
+export interface RevenueLineResponse {
+  /**
+   * The ledger account kind the line came from — a revenue kind is income, an expense kind is cost. Enumerated so the admin app can key an exhaustive Persian label map off it.
+   */
+  kind: 'cash_vandar' | 'cash_in_transit' | 'client_wallet' | 'provider_wallet' | 'escrow' | 'revenue_guarantee_fee' | 'revenue_commission' | 'revenue_instant_settlement' | 'revenue_subscription' | 'revenue_visibility' | 'expense_gateway_wage' | 'expense_settlement_wage' | 'expense_compensation';
+  amountRial: number;
+}
+
+export interface RevenueReportResponse {
+  from: string;
+  to: string;
+  lines: RevenueLineResponse[];
+  /** Sum of every line — revenue net of expense. */
+  totalRial: number;
 }
 
 export interface ReviewResponse {
@@ -1257,6 +1412,43 @@ export interface SubscribeDto {
   planCode: 'free' | 'pro' | 'chain';
 }
 
+export interface SubscribeResponse {
+  planCode: 'free' | 'pro' | 'chain';
+  /** End of the period just paid for. */
+  periodEnd: string;
+}
+
+export interface SubscriptionPlanResponse {
+  code: 'free' | 'pro' | 'chain';
+  nameEn: string;
+  /** The name actually rendered in the panel. */
+  nameFa: string;
+  monthlyPriceRial: number;
+  /** SMS credits granted at the start of each period. */
+  smsCreditsPerPeriod: number;
+  /** Visibility credits granted each period. */
+  visibilityCreditsPerPeriod: number;
+  /**
+   * Per-plan feature switches and limits, as stored. Open-ended on purpose: a new entitlement is a row, not a migration.
+   */
+  entitlements: Record<string, unknown>;
+}
+
+export interface SubscriptionPlansResponse {
+  plans: SubscriptionPlanResponse[];
+}
+
+export interface SubscriptionResponse {
+  planCode: 'free' | 'pro' | 'chain';
+  /** Null for a provider who has never subscribed to anything. */
+  status: 'trialing' | 'active' | 'expired' | 'suspended' | null | null;
+  /**
+   * When the paid period ends. A cancelled subscription keeps this date — the period is honoured to its end, only auto-renewal stops.
+   */
+  periodEnd: string | null;
+  autoRenew: boolean;
+}
+
 export interface TopServiceResponse {
   serviceId: string;
   /**
@@ -1280,8 +1472,8 @@ export interface UpdateClientDto {
 export interface UpdateProviderDto {
   displayName?: string;
   category?: 'barber' | 'tattoo_artist' | 'makeup_artist' | 'other';
-  bio?: string;
-  address?: string;
+  bio?: string | null;
+  address?: string | null;
   preferredLang?: 'en' | 'fa';
 }
 
