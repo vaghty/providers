@@ -23,6 +23,21 @@ export const CLIENTS_BASE_URL = required(
 );
 
 /**
+ * The booking host without its scheme, for display beside a username.
+ *
+ * Three places used to hardcode the string `vaghty.com/` in a hint or a
+ * confirmation dialog while building the REAL link from CLIENTS_BASE_URL. That
+ * was invisible for as long as the two agreed. They stopped agreeing on
+ * 2026-08-24, when the booking app moved to online.vaghty.com and the apex
+ * became the marketing site: the dialog would have told a provider their
+ * address was changing from one vaghty.com/x to another, while the link they
+ * actually copy pointed somewhere else entirely.
+ *
+ * Deriving it means the display and the link cannot drift again.
+ */
+export const CLIENTS_HOST = CLIENTS_BASE_URL.replace(/^https?:\/\//, '');
+
+/**
  * Resolves a stored asset path to a URL the browser can fetch.
  *
  * ── WHY THIS IS NOT JUST STRING CONCATENATION ─────────────────────────────

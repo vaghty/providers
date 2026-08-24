@@ -12,7 +12,7 @@ import { CalendarSyncCard } from '@/features/settings/CalendarSyncCard';
 import { setMode, useTheme, type ThemeMode } from '@/lib/theme';
 import { describeError, strings } from '@/lib/strings';
 import { formatPhone } from '@/domain/money';
-import { CLIENTS_BASE_URL } from '@/lib/env';
+import { CLIENTS_BASE_URL, CLIENTS_HOST } from '@/lib/env';
 // Function-only import: the guide itself lives in the PWA chunk, so linking to
 // it from here costs a few bytes rather than pulling the sheet into this page.
 import { openInstallGuide } from '@/pwa/guideBus';
@@ -256,7 +256,7 @@ function UsernameCard({
                   ? strings.errors.USERNAME_TAKEN
                   : undefined
             }
-            hint={formatValid ? `vaghty.com/${value}` : undefined}
+            hint={formatValid ? `${CLIENTS_HOST}/${value}` : undefined}
             suffix={
               availability === 'checking' ? (
                 <Spinner size={0.8} />
@@ -294,8 +294,8 @@ function UsernameCard({
         title="تغییر نشانی صفحه"
         description={
           <>
-            نشانی شما از <code dir="ltr">vaghty.com/{current}</code> به{' '}
-            <code dir="ltr">vaghty.com/{value}</code> تغییر می‌کند.
+            نشانی شما از <code dir="ltr">{CLIENTS_HOST}/{current}</code> به{' '}
+            <code dir="ltr">{CLIENTS_HOST}/{value}</code> تغییر می‌کند.
             <br />
             <br />
             هر لینکی که تا امروز با مشتری‌ها به اشتراک گذاشته‌اید — در بیوی

@@ -3,4 +3,9 @@ dist
 .yarn
 yarn.lock
 .env
-.env.production
+
+# .env.production is COMMITTED, deliberately — Vite bakes every VITE_* value
+# into the bundle, so none of it is secret. What an ABSENT file gets you is a
+# production build that reads the dev values from .env, satisfies REQUIRED_ENV,
+# builds green, and ships a bundle pointing at localhost. Only .env is ignored.
+!.env.production

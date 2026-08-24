@@ -37,7 +37,7 @@ import {
 import { useSession } from '@/auth/session';
 import { describeError, strings } from '@/lib/strings';
 import { formatDuration, formatToman } from '@/domain/money';
-import { CLIENTS_BASE_URL } from '@/lib/env';
+import { CLIENTS_HOST } from '@/lib/env';
 import { useFetch } from '@/lib/useFetch';
 import type { CreateServicePayload, ProviderCategory, Service } from '@/api/types';
 import { Button } from '@/ui';
@@ -431,7 +431,7 @@ function StepCard({
 
 function PublicLink({ username }: { username: string }) {
   const toast = useToast();
-  const url = `${CLIENTS_BASE_URL.replace(/^https?:\/\//, '')}/${username}`;
+  const url = `${CLIENTS_HOST}/${username}`;
 
   return (
     <div className="flex items-center gap-2 rounded-(--radius-md) bg-(--color-accent-wash) px-3 py-2.5">
@@ -528,7 +528,7 @@ function UsernameStep({
               : undefined
         }
         hint={
-          formatValid ? `vaghty.com/${value}` : `فعلاً: ${provider.username}`
+          formatValid ? `${CLIENTS_HOST}/${value}` : `فعلاً: ${provider.username}`
         }
         suffix={
           availability === 'checking' ? (
