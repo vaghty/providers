@@ -479,26 +479,6 @@
     }
   }
 
-  /* ===================================================================
-     LABEL FAMILY — eyebrow, tag, chip.
-     =================================================================== */
-  .vg-eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-size: var(--text-xs);
-    font-weight: var(--weight-bold);
-    letter-spacing: var(--tracking-wide);
-    color: var(--text-tertiary);
-  }
-
-  .vg-eyebrow::before {
-    content: '';
-    inline-size: 18px;
-    block-size: 1px;
-    background: var(--accent-fill);
-  }
-
   .vg-tag {
     display: inline-flex;
     align-items: center;
@@ -537,19 +517,6 @@
     border-color: var(--negative-500);
     background: var(--negative-wash);
     color: var(--negative-500);
-  }
-
-  .vg-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-4);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-pill);
-    background: var(--face), var(--surface-1);
-    box-shadow: var(--depth-low);
-    font-size: var(--text-sm);
-    color: var(--text-secondary);
   }
 
   /* ===================================================================
@@ -661,42 +628,6 @@
   }
 
   /* ===================================================================
-     ICON PLATE — one container for every 20px line icon, so icons across
-     the product sit at one size on one background.
-     =================================================================== */
-  .vg-icon-plate {
-    display: grid;
-    place-items: center;
-    flex: none;
-    inline-size: 40px;
-    block-size: 40px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-    background: var(--face-strong), var(--surface-2);
-    box-shadow: var(--depth-low);
-    color: var(--text-primary);
-  }
-
-  .vg-icon-plate--accent {
-    border-color: var(--line-accent);
-    background:
-      linear-gradient(
-        180deg,
-        rgb(var(--accent-rgb) / 0.22),
-        rgb(var(--accent-rgb) / 0.08)
-      ),
-      var(--surface-2);
-    box-shadow: var(--depth-low), var(--glow-accent);
-    color: var(--text-accent);
-  }
-
-  .vg-icon-plate--sm {
-    inline-size: 32px;
-    block-size: 32px;
-    border-radius: var(--radius-xs);
-  }
-
-  /* ===================================================================
      FORM
      =================================================================== */
   .vg-field {
@@ -796,82 +727,6 @@
   }
 
   /* ===================================================================
-     RANGE — the deposit slider.
-
-     Styled for both engines because WebKit and Gecko expose completely
-     different pseudo-elements and neither inherits from the other, so a
-     single ruleset silently styles one browser and not the other.
-     =================================================================== */
-  .vg-range {
-    -webkit-appearance: none;
-    appearance: none;
-    inline-size: 100%;
-    block-size: 22px;
-    background: transparent;
-    cursor: pointer;
-    /* Stated explicitly rather than inherited.
-       A range input is one of the few controls browsers do NOT reliably flip
-       for an RTL document — Chromium renders min-on-the-left regardless,
-       which put the thumb at the left end while the label beneath it said
-       «حداقل» on the right. Declaring it here makes the minimum end and the
-       minimum label agree, in every engine. */
-    direction: rtl;
-  }
-
-  .vg-range:disabled {
-    cursor: not-allowed;
-    opacity: 0.5;
-  }
-
-  /* The track is a groove the thumb sits IN. Without the inset the thumb
-     appears to float above an unrelated line. */
-  .vg-range::-webkit-slider-runnable-track {
-    block-size: 4px;
-    border-radius: var(--radius-pill);
-    background: var(--surface-sunken);
-    box-shadow: var(--depth-inset);
-  }
-
-  .vg-range::-moz-range-track {
-    block-size: 4px;
-    border-radius: var(--radius-pill);
-    background: var(--surface-sunken);
-    box-shadow: var(--depth-inset);
-  }
-
-  .vg-range::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    inline-size: 18px;
-    block-size: 18px;
-    /* Centres an 18px thumb on the 4px track: (4 - 18) / 2. */
-    margin-block-start: -7px;
-    border: none;
-    border-radius: var(--radius-circle);
-    background: var(--accent-fill);
-    box-shadow: var(--depth-accent);
-    transition: transform var(--dur-fast) var(--ease-out);
-  }
-
-  .vg-range::-moz-range-thumb {
-    inline-size: 18px;
-    block-size: 18px;
-    border: none;
-    border-radius: var(--radius-circle);
-    background: var(--accent-fill);
-    box-shadow: var(--depth-accent);
-  }
-
-  .vg-range:focus-visible::-webkit-slider-thumb {
-    outline: 2px solid var(--accent-fill);
-    outline-offset: 2px;
-  }
-
-  .vg-range:focus-visible::-moz-range-thumb {
-    outline: 2px solid var(--accent-fill);
-    outline-offset: 2px;
-  }
-
-  /* ===================================================================
      TABS — a raised pill inside a recessed track. Without the inset the
      two are the same plane and "selected" has to be carried by colour
      alone, which fails for anyone who cannot see the accent.
@@ -925,47 +780,6 @@
 
   .vg-tab[aria-selected='true'] .vg-tab__badge {
     color: var(--text-accent);
-  }
-
-  /* ===================================================================
-     TABLE
-     =================================================================== */
-  .vg-table-wrap {
-    overflow-x: auto;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    background: var(--face), var(--surface-1);
-    box-shadow: var(--depth-raised);
-  }
-
-  .vg-table {
-    inline-size: 100%;
-    border-collapse: collapse;
-    font-size: var(--text-sm);
-  }
-
-  .vg-table th,
-  .vg-table td {
-    padding: var(--space-4);
-    text-align: start;
-    border-block-end: 1px solid var(--line-faint);
-  }
-
-  .vg-table thead th {
-    font-size: var(--text-xs);
-    font-weight: var(--weight-bold);
-    color: var(--text-tertiary);
-    background: var(--surface-2);
-    white-space: nowrap;
-  }
-
-  .vg-table tbody th {
-    font-weight: var(--weight-semibold);
-    color: var(--text-primary);
-  }
-
-  .vg-table tr:last-child td {
-    border-block-end: none;
   }
 
   /* Money columns are tabular and end-aligned: a column of prices that
@@ -1147,50 +961,6 @@
     border: 0;
   }
 
-  /* The skip link. Off-screen until focused, then a real, visible control
-     pinned to the top of the page.
-
-     Not vg-visually-hidden plus a focus override: that recipe uses
-     clip-path, and un-clipping on focus is the classic way a skip link
-     ends up announced but invisible. A translate is reversible in one
-     property and is what the transition can animate.
-
-     inset-inline-start rather than left — both apps are RTL, and the
-     link belongs at the start of the reading direction, which is the
-     right-hand edge here. */
-  .vg-skip-link {
-    position: fixed;
-    inset-block-start: 0;
-    inset-inline-start: 0;
-    z-index: 100;
-    margin: var(--space-3);
-    padding: var(--space-3) var(--space-5);
-    border-radius: var(--radius-sm);
-    background: var(--accent-fill);
-    color: var(--accent-fill-ink);
-    font-size: var(--text-sm);
-    font-weight: 600;
-    text-decoration: none;
-    box-shadow: var(--depth-overlay);
-    /* Moved out along the block axis, so it clears the sticky app bar
-       rather than sliding out sideways past a header that is still
-       painting over it. */
-    transform: translateY(-200%);
-    transition: transform var(--dur-fast) var(--ease-out);
-  }
-
-  .vg-skip-link:focus-visible {
-    transform: translateY(0);
-    outline: 2px solid var(--accent-fill);
-    outline-offset: 2px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .vg-skip-link {
-      transition: none;
-    }
-  }
-
   /* ===================================================================
      FOCUS — one ring, everywhere, on the same token.
 
@@ -1253,14 +1023,6 @@
     .vg-tab:hover:not([aria-selected='true']) {
       color: var(--text-primary);
     }
-
-    .vg-chip:hover {
-      border-color: var(--line-strong);
-    }
-
-    .vg-range:hover:not(:disabled)::-webkit-slider-thumb {
-      transform: scale(1.12);
-    }
   }
 
   .vg-card--interactive {
@@ -1294,3 +1056,8 @@
     }
   }
 }
+
+/* Not shipped in providers/ — no consumer outside src/dev/:
+   vg-chip vg-eyebrow vg-icon-plate vg-range vg-skip-link vg-table vg-table-wrap
+   They are still in tools/ds/recipes.mjs and return automatically the
+   moment this app uses one. See ds-sync.mjs "PER-APP RECIPE SUBSETTING". */
